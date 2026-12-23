@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sadiki Chatbot</title>
+  <title>JARVIS</title>
 
   <!-- styles: colors and spacing for the whole page -->
   <style>
@@ -43,7 +43,12 @@
       overflow: hidden;
     }
 
-    header { padding: 20px 22px 14px; }
+    header {
+      padding: 20px 22px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
 
     header h1 { font-size: 1.35rem; letter-spacing: 0.3px; }
 
@@ -86,6 +91,7 @@
       gap: 10px;
       padding: 14px 16px 16px;
       border-top: 1px solid #262a38;
+      align-items: center;
     }
 
     #chat-input {
@@ -97,9 +103,37 @@
       font-size: 0.95rem;
       padding: 12px 14px;
       outline: none;
+      min-width: 0;
     }
 
     #chat-input:focus { border-color: var(--accent); }
+
+    /* small round buttons (mic and speaker) */
+    .icon-btn {
+      background: #1f2331;
+      border: 1px solid #323748;
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 1.05rem;
+      padding: 10px 12px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .icon-btn:hover { border-color: var(--accent); }
+
+    /* mic button while it is listening to you */
+    .icon-btn.listening {
+      background: #e5484d;
+      border-color: #e5484d;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.5); }
+      70%  { box-shadow: 0 0 0 10px rgba(229, 72, 77, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
+    }
 
     #send-btn {
       background: var(--accent);
@@ -120,16 +154,21 @@
   <!-- the chat card: everything the visitor sees -->
   <main class="chat-card">
     <header>
-      <h1>Sadiki Chatbot</h1>
-      <!-- change this line to your own welcome message -->
-      <p>Hi there! Ask me anything, more coming soon.</p>
+      <div>
+        <h1>JARVIS</h1>
+        <!-- change this line to your own welcome message -->
+        <p>Sadiki's AI chatbot. Tap the mic to talk, or just type.</p>
+      </div>
+      <!-- speaker button: turns JARVIS's voice on or off -->
+      <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
     </header>
 
     <!-- messages appear here -->
     <section class="messages" id="messages"></section>
 
-    <!-- where you type and send -->
+    <!-- where you type, talk, and send -->
     <form class="input-row" id="chat-form">
+      <button id="mic-btn" class="icon-btn" type="button" title="Talk to JARVIS">🎤</button>
       <input
         id="chat-input"
         type="text"
@@ -145,6 +184,11 @@
     const messagesEl = document.getElementById("messages");
     const formEl     = document.getElementById("chat-form");
     const inputEl    = document.getElementById("chat-input");
+    const micBtn     = document.getElementById("mic-btn");
+    const voiceBtn   = document.getElementById("voice-btn");
+
+    // keeps every message so JARVIS can remember the conversation later
+    const history = [];
 
     // adds one bubble to the chat. who = "user" or "bot"
     function addBubble(text, who) {
@@ -153,7 +197,100 @@
       bubble.textContent = text;
       messagesEl.appendChild(bubble);
       messagesEl.scrollTop = messagesEl.scrollHeight; // scroll to newest
+      history.push({ who: who, text: text });         // remember it
     }
+
+    // ============ VOICE 1: JARVIS SPEAKS HIS REPLIES ============
+    // uses the browser's built-in text-to-speech. Free, no API needed.
+    // JARVIS should sound male, ideally British like in Iron Man.
+    let voiceOn = true;    // tap the speaker button to switch this
+    let jarvisVoice = null; // the voice the browser picked for him
+
+    // name hints that usually mean a male voice
+    const MALE_HINTS = ["male", "daniel", "george", "ryan", "arthur", "guy",
+                        "james", "brian", "fred", "alex", "david", "mark"];
+
+    function pickVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+
+      const isMale = function (v) {
+        const n = v.name.toLowerCase();
+        return MALE_HINTS.some(function (h) { return n.includes(h); });
+      };
+
+      const british = voices.filter(function (v) {
+        return v.lang.toLowerCase().indexOf("en-gb") === 0;
+      });
+
+      const britishMale = british.find(isMale);          // best: British male
+      const anyMale      = voices.find(isMale);          // next: any male
+      jarvisVoice = britishMale || british[0] || anyMale || voices[0];
+    }
+
+    // voices load a moment after the page opens, so try now and again later
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+
+    function speak(text) {
+      if (!voiceOn || !("speechSynthesis" in window)) return;
+      speechSynthesis.cancel(); // stop any reply still playing
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (jarvisVoice) utterance.voice = jarvisVoice;
+      speechSynthesis.speak(utterance);
+    }
+
+    voiceBtn.addEventListener("click", function () {
+      voiceOn = !voiceOn;
+      voiceBtn.textContent = voiceOn ? "🔊" : "🔇";
+      if (!voiceOn) speechSynthesis.cancel();
+    });
+
+    // ============ VOICE 2: YOU TALK WITH THE MIC ============
+    // uses the browser's built-in speech recognition. Free, no API needed.
+    // The first tap asks the visitor for mic permission. Chrome works best.
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.lang = "en-US";
+      recognition.interimResults = true; // show words as you say them
+
+      // puts the words you say into the input box as you talk
+      recognition.onresult = function (event) {
+        let said = "";
+        for (let i = 0; i < event.results.length; i++) {
+          said += event.results[i][0].transcript;
+        }
+        inputEl.value = said;
+      };
+
+      // when you stop talking, send what you said
+      recognition.onend = function () {
+        micBtn.classList.remove("listening");
+        const said = inputEl.value.trim();
+        if (said) formEl.requestSubmit();
+      };
+
+      recognition.onerror = function () {
+        micBtn.classList.remove("listening");
+      };
+    }
+
+    micBtn.addEventListener("click", function () {
+      if (!recognition) {
+        alert("Voice input needs a newer browser, try Chrome.");
+        return;
+      }
+      if (micBtn.classList.contains("listening")) {
+        recognition.stop(); // tap again to stop talking
+        return;
+      }
+      speechSynthesis.cancel(); // JARVIS stops talking so he can hear you
+      micBtn.classList.add("listening");
+      try { recognition.start(); } catch (e) { /* already running */ }
+    });
 
     // runs when you press Send or hit Enter
     formEl.addEventListener("submit", function (event) {
@@ -168,21 +305,24 @@
     });
 
     // ============================================================
-    // THE AI CALL GOES HERE
+    // THE AI CALL GOES HERE (JARVIS's brain)
     //
-    // Later, this function will send the user's message to a small
-    // backend helper (a tiny server function) that holds your API
-    // key and talks to the AI for you.
+    // Later, this function will send your message to a small
+    // backend helper (a tiny server function) that holds the API
+    // key and talks to the AI for you. It gets the whole
+    // conversation back and forth, so JARVIS remembers the chat.
     //
     // IMPORTANT: the API key will live in that backend helper,
     // NEVER in this file. Anyone viewing this page could read a
     // key hidden in the HTML.
     //
-    // For now it just shows a placeholder reply so you can see
-    // the chat working end to end.
+    // For now it shows a placeholder reply so the voice chat
+    // works end to end while the brain is being connected.
     // ============================================================
     function getBotReply(userMessage) {
-      addBubble("(chatbot reply goes here, the AI gets connected soon)", "bot");
+      const reply = "(JARVIS's real answers come next, the AI hookup is almost here)";
+      addBubble(reply, "bot");
+      speak(reply); // JARVIS reads his reply out loud
 
       // When the backend is ready, this placeholder gets replaced
       // with a fetch() call to your backend helper, like:
@@ -190,14 +330,15 @@
       // fetch("/api/chat", {
       //   method: "POST",
       //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ message: userMessage })
+      //   body: JSON.stringify({ history: history })
       // })
       //   .then(r => r.json())
       //   .then(data => addBubble(data.reply, "bot"));
     }
 
-    // greeting bubble when the page opens
-    addBubble("Hey! This chat is a preview for now. The real AI hooks in soon.", "bot");
+    // greeting when the page opens.
+    // not spoken out loud: browsers only allow sound after the first tap
+    addBubble("Hi, I'm Jarvis! Ask me anything, more coming soon.", "bot");
   </script>
 </body>
 </html>
