@@ -305,35 +305,77 @@
     });
 
     // ============================================================
-    // THE AI CALL GOES HERE (JARVIS's brain)
+    // JARVIS's BRAIN
     //
-    // Later, this function will send your message to a small
-    // backend helper (a tiny server function) that holds the API
-    // key and talks to the AI for you. It gets the whole
-    // conversation back and forth, so JARVIS remembers the chat.
-    //
-    // IMPORTANT: the API key will live in that backend helper,
-    // NEVER in this file. Anyone viewing this page could read a
-    // key hidden in the HTML.
-    //
-    // For now it shows a placeholder reply so the voice chat
-    // works end to end while the brain is being connected.
+    // He answers through a free open AI service (pollinations.ai)
+    // that needs no API key at all. Later, once the Google age
+    // check on the account is sorted, the Gemini key goes in and
+    // this switches to your own Cloudflare worker instead. The key
+    // never lives in this file either way.
     // ============================================================
-    function getBotReply(userMessage) {
-      const reply = "(JARVIS's real answers come next, the AI hookup is almost here)";
-      addBubble(reply, "bot");
-      speak(reply); // JARVIS reads his reply out loud
+    const BRAIN_URL = "https://text.pollinations.ai/openai";
+    const SYSTEM_PROMPT =
+      "You are JARVIS, a warm, witty British AI assistant on Sadiki's personal website. " +
+      "Keep every reply to 1-2 short sentences. Stay helpful and a little playful.";
+    let thinking = false; // stop double-sends while JARVIS is answering
 
-      // When the backend is ready, this placeholder gets replaced
-      // with a fetch() call to your backend helper, like:
-      //
-      // fetch("/api/chat", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ history: history })
-      // })
-      //   .then(r => r.json())
-      //   .then(data => addBubble(data.reply, "bot"));
+    function getBotReply(userMessage, retries) {
+      if (thinking) return;
+      thinking = true;
+      retries = retries || 0;
+
+      // "typing" dots while JARVIS thinks
+      const typingEl = document.createElement("div");
+      typingEl.className = "bubble bot typing";
+      typingEl.textContent = "…";
+      messagesEl.appendChild(typingEl);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      // the last few messages, so JARVIS keeps the conversation
+      const recent = history.slice(-10).map(function (m) {
+        return { role: m.who === "user" ? "user" : "assistant", content: m.text };
+      });
+
+      fetch(BRAIN_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai-fast",
+          messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent)
+        })
+      })
+        .then(function (r) {
+          if (r.status === 429) throw { busy: true };  // free tier: one reply every 45s
+          if (!r.ok) throw new Error("brain said no");
+          return r.json();
+        })
+        .then(function (data) {
+          typingEl.remove();
+          const reply =
+            (data && data.choices && data.choices[0] && data.choices[0].message &&
+              data.choices[0].message.content) ||
+            "Hmm, my brain glitched. Try that again.";
+          addBubble(reply, "bot");
+          speak(reply); // JARVIS reads his reply out loud
+        })
+        .catch(function (err) {
+          if (err && err.busy && retries < 2) {
+            // free brains answer one question at a time: wait, then try again
+            setTimeout(function () {
+              typingEl.remove();
+              thinking = false;
+              getBotReply(userMessage, retries + 1);
+            }, 46000);
+            return;
+          }
+          typingEl.remove();
+          const reply = err && err.busy
+            ? "One moment, I'm still catching my breath. Try me again in a few seconds."
+            : "My connection hiccuped. Try again in a moment.";
+          addBubble(reply, "bot");
+          speak(reply);
+        })
+        .finally(function () { thinking = false; });
     }
 
     // greeting when the page opens.
