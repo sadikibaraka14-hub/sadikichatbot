@@ -279,6 +279,24 @@
       speechSynthesis.speak(utterance);
     }
 
+    // the brain sends back a real human-sounding voice recording when it can.
+    // this plays it; if anything goes wrong, falls back to the robot voice.
+    let currentAudio = null;
+    function playAudio(b64, fallbackText) {
+      if (!voiceOn) return;
+      try {
+        speechSynthesis.cancel();
+        if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        currentAudio = new Audio(URL.createObjectURL(new Blob([bytes], { type: "audio/wav" })));
+        currentAudio.play().catch(function () { speak(fallbackText); });
+      } catch (e) {
+        speak(fallbackText);
+      }
+    }
+
     voiceBtn.addEventListener("click", function () {
       voiceOn = !voiceOn;
       voiceBtn.textContent = voiceOn ? "🔊" : "🔇";
@@ -399,7 +417,7 @@
           typingEl.remove();
           const reply = readReply(data);
           addBubble(reply, "bot");
-          speak(reply); // JARVIS reads his reply out loud
+          if (data && data.audio) { playAudio(data.audio, reply); } else { speak(reply); } // JARVIS reads his reply out loud
         })
         .catch(function () {
           // worker unavailable: fall back to the free brain
