@@ -360,7 +360,14 @@
     }
 
     #send-btn:hover { filter: brightness(1.1); }
-  </style>
+        /* call mode: no typing box, big mic button */
+      #chat-input, #send-btn { display: none !important; }
+      #mic-btn {
+        font-size: 1.5rem;
+        padding: 14px 22px;
+        border-radius: 999px;
+      }
+</style>
 </head>
 <body>
 
@@ -476,11 +483,9 @@
       lockEl.hidden = true;
       appEl.hidden = false;
       resumeAudio(); // the unlock tap counts as the visitor's first gesture
-      // hands-free: try to start listening right away
+      // call mode: auto-listen right after unlock so it feels like a call
       if (recognition) {
-        setTimeout(function () {
-          try { recognition.start(); } catch (e) { /* already running */ }
-        }, 250);
+        setTimeout(function () { startListening(); }, 250);
       }
     }
 
@@ -734,6 +739,7 @@
           said += event.results[i][0].transcript;
         }
         inputEl.value = said;
+      if (said.trim()) setFace("listening", "hearing you: " + said.trim());
       };
 
       recognition.onend = function () {
@@ -750,8 +756,13 @@
         }
       };
 
-      recognition.onerror = function () {
+      recognition.onerror = function (e) {
         micBtn.classList.remove("listening");
+        if (e && e.error === "not-allowed" || e && e.error === "service-not-allowed") {
+          setFace("idle", "can't hear you - allow the mic in your browser settings");
+        } else {
+          setFace("idle", "mic hiccup - tap the mic to listen again");
+        }
       };
     }
 
@@ -909,7 +920,7 @@
 
     // first greeting once the app is visible
     function greet() {
-      if (!history.length) addBubble("Hi, I'm Jarvis! Talk to me with the mic, or just type.", "bot");
+      if (!history.length) addBubble("Hi, I'm Jarvis. Tap the mic once, then just talk to me like a call.", "bot");
     }
     const origShowApp = showApp;
     showApp = function () { origShowApp(); greet(); };
