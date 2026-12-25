@@ -367,6 +367,15 @@
         padding: 14px 22px;
         border-radius: 999px;
       }
+      /* a call, not a chat: no bubbles, no cartoon face, just a hovering orb */
+      #messages { display: none !important; }
+      .face { display: none !important; }
+      .stage { flex: 1 1 auto; justify-content: center; }
+      .face-wrap { animation: hover 4.5s ease-in-out infinite; }
+      @keyframes hover {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-16px); }
+      }
 </style>
 </head>
 <body>
@@ -785,10 +794,16 @@
 
       recognition.onerror = function (e) {
         micBtn.classList.remove("listening");
-        if (e && e.error === "not-allowed" || e && e.error === "service-not-allowed") {
+        const err = e && e.error;
+        if (err === "not-allowed" || err === "service-not-allowed") {
           setFace("idle", "can't hear you - allow the mic in your browser settings");
-        } else {
-          setFace("idle", "mic hiccup - tap the mic to listen again");
+          return;
+        }
+        // hands-free: a hiccup or a pause never ends the call, listen again
+        if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
+          restartTimer = setTimeout(function () {
+            try { recognition.start(); } catch (e2) { /* already running */ }
+          }, 700);
         }
       };
     }
@@ -947,7 +962,7 @@
 
     // first greeting once the app is visible
     function greet() {
-      if (!history.length) addBubble("Hi, I'm Jarvis. Tap the mic once, then just talk to me like a call.", "bot");
+      if (!history.length) setFace("idle", "listening - just talk");
     }
     const origShowApp = showApp;
     showApp = function () { origShowApp(); greet(); };
