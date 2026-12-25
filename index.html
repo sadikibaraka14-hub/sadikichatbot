@@ -745,7 +745,7 @@
           if (!thinking && !speakingAudio && !speakingSynth) {
             try { recognition.start(); } catch (e) { /* already running */ }
           }
-        }, 700);
+        }, 400);
       }
     }
 
@@ -763,6 +763,7 @@
     let recognition = null;
     let voiceMode = false;   // becomes true the first time the mic is used
     let restartTimer = null;
+    let silenceTimer = null;
 
     if (SpeechRec) {
       recognition = new SpeechRec();
@@ -775,12 +776,23 @@
           said += event.results[i][0].transcript;
         }
         inputEl.value = said;
-      if (said.trim()) setFace("listening", "hearing you: " + said.trim());
+      if (said.trim()) {
+        setFace("listening", "hearing you: " + said.trim());
+        // fast ear: once he goes quiet for a beat, answer right away
+        // instead of waiting for the browser's slow end-of-speech wait
+        if (silenceTimer) clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(function () {
+          if (inputEl.value.trim() && !thinking && !speakingAudio && !speakingSynth) {
+            try { recognition.stop(); } catch (e) { /* already stopping */ }
+          }
+        }, 1200);
+      }
       };
 
       recognition.onend = function () {
         micBtn.classList.remove("listening");
         if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
         const said = inputEl.value.trim();
         if (said && !thinking) {
           formEl.requestSubmit();
@@ -788,12 +800,13 @@
           // heard nothing: keep the hands-free loop going
           restartTimer = setTimeout(function () {
             try { recognition.start(); } catch (e) { /* already running */ }
-          }, 900);
+          }, 600);
         }
       };
 
       recognition.onerror = function (e) {
         micBtn.classList.remove("listening");
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
         const err = e && e.error;
         if (err === "not-allowed" || err === "service-not-allowed") {
           setFace("idle", "can't hear you - allow the mic in your browser settings");
