@@ -56,7 +56,7 @@
       height: 148px;
       margin: 0 auto 18px;
       display: block;
-      animation: breathe 3s ease-in-out infinite;
+      animation: breathe 4.5s ease-in-out infinite;
     }
 
     @keyframes breathe {
@@ -171,7 +171,7 @@
         transparent 1px, transparent 46px);
       -webkit-mask-image: radial-gradient(circle, #000 0%, #000 52%, transparent 74%);
       mask-image: radial-gradient(circle, #000 0%, #000 52%, transparent 74%);
-      animation: drift-spin 60s linear infinite;
+      animation: drift-spin 85s linear infinite;
       opacity: 0.85;
       pointer-events: none;
     }
@@ -200,7 +200,7 @@
         0 0 48px rgba(255, 181, 71, 0.42),
         inset 0 0 30px rgba(255, 181, 71, 0.32);
       border: 1px solid rgba(255, 181, 71, 0.45);
-      animation: breathe 3.4s ease-in-out infinite;
+      animation: breathe 5s ease-in-out infinite;
     }
 
     /* orbit rings */
@@ -208,12 +208,13 @@
       position: absolute;
       border-radius: 50%;
       border: 1px solid rgba(255, 181, 71, 0.4);
+      will-change: transform;
     }
 
-    .r1 { inset: 0;    animation: spin 14s linear infinite;  border-style: dashed; }
+    .r1 { inset: 0;    animation: spin 22s linear infinite;  border-style: dashed; }
     .r2 {
       inset: -12px;
-      animation: spin 26s linear infinite reverse;
+      animation: spin 36s linear infinite reverse;
       border: none;
       background: repeating-conic-gradient(from 0deg, rgba(255, 181, 71, 0.5) 0deg 4deg, transparent 4deg 24deg);
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
@@ -228,7 +229,7 @@
         rgba(255, 181, 71, 0.28) 180deg 214deg, transparent 214deg 360deg);
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-      animation: spin 44s linear infinite;
+      animation: spin 64s linear infinite;
     }
     /* hud frame: corner bars and a small emblem */
     .hud-corner {
@@ -354,13 +355,14 @@
     .face-wrap.tap           { cursor: pointer; }
 
     .face-state {
-      display: none; /* no status sign on screen at all (Sadiki's ask) */
+      /* one small HUD word under the orb: listening / hearing you / thinking / speaking */
       color: var(--muted);
-      font-size: 0.8rem;
-      letter-spacing: 2px;
+      font-size: 0.78rem;
+      letter-spacing: 4px;
       text-transform: uppercase;
       margin-top: 10px;
       min-height: 1.2em;
+      text-shadow: 0 0 12px rgba(255, 181, 71, 0.35);
     }
 
     /* ============ MESSAGES ============ */
@@ -464,7 +466,7 @@
       #messages { display: none !important; }
       .face { display: none !important; }
       .stage { flex: 1 1 auto; justify-content: center; }
-      .face-wrap { animation: hover 4.5s ease-in-out infinite; }
+      .face-wrap { animation: hover 6.5s ease-in-out infinite; }
       @keyframes hover {
         0%, 100% { transform: translateY(0); }
         50%      { transform: translateY(-16px); }
@@ -478,7 +480,7 @@
       background:
         repeating-radial-gradient(circle at 50% 50%, rgba(255, 170, 60, 0.3) 0 1px, transparent 1px 9px),
         repeating-conic-gradient(from 0deg, rgba(255, 170, 60, 0.2) 0deg 5deg, transparent 5deg 24deg);
-      animation: spin 40s linear infinite;
+      animation: spin 55s linear infinite;
     }
     .orb::after {
       content: "";
@@ -487,7 +489,7 @@
       border-radius: 50%;
       background: radial-gradient(circle, #fff3d0 0%, rgba(255, 170, 60, 0.9) 40%, transparent 78%);
       filter: blur(2px);
-      animation: breathe 3.4s ease-in-out infinite;
+      animation: breathe 5s ease-in-out infinite;
     }
     #wave {
       position: absolute;
@@ -511,8 +513,7 @@
       color: #ffc169;
       text-shadow: 0 0 16px rgba(255, 181, 71, 0.5);
     }
-    .face-state { color: #ff8d80; }
-    .face-state.alert { display: block; }
+    .face-state.alert { color: #ff8d80; }
 
     /* every mic sign gone entirely (Sadiki's ask): the mic button and the
        empty bar it sat in, the lock button up top, the live waveform, and
@@ -672,7 +673,7 @@
     function setFace(state, label) {
       faceEl.className = "face-wrap " + state;
       faceState.textContent = label || "";
-      // the status sign stays off screen; only the allow-mic warning shows
+      // one small HUD word shows where the call stands; no transcript, no icon
       faceState.classList.toggle("alert",
         !!(label && label.indexOf("allow the mic") !== -1));
     }
@@ -735,10 +736,10 @@
       }, delay);
     }
 
+    // the mic stays alive while Donna talks so he can cut in; what it hears
+    // is only trusted by the barge-in watch (real words that are not hers)
     function hushMic() {
-      if (!recognition) return;
       micBtn.classList.remove("listening");
-      try { recognition.stop(); } catch (e) {}
     }
 
     function hookAnalyser(el) {
@@ -772,7 +773,7 @@
       } else if (speakingSynth) {
         target = 0.35 + 0.4 * Math.abs(Math.sin(Date.now() / 95));
       }
-      mouthLevel += (target - mouthLevel) * 0.3;
+      mouthLevel += (target - mouthLevel) * 0.12;
       document.documentElement.style.setProperty("--mouth", mouthLevel.toFixed(3));
       if (waveBars.length) {
         let levels;
@@ -897,6 +898,7 @@
       if (!voiceOn || !text || !("speechSynthesis" in window)) { stopFace("idle"); return; }
       hushMic();
       speechSynthesis.cancel();
+      startBargeWatch(cleanForSpeech(text));
       const utterance = new SpeechSynthesisUtterance(cleanForSpeech(text));
       if (donnaVoice) utterance.voice = donnaVoice;
       utterance.rate = 0.98;  // relaxed, like a person talking
@@ -919,6 +921,7 @@
     function playAudio(audioData, fallbackText) {
       if (!voiceOn) { stopFace("idle"); return; }
       hushMic();
+      startBargeWatch(cleanForSpeech(fallbackText || ""));
       try {
         speechSynthesis.cancel();
         speakingSynth = false;
@@ -947,7 +950,18 @@
 
     function onSpeechDone() {
       if (speakingAudio || speakingSynth) return;
-      if (faceEl.classList.contains("speaking")) setFace("idle", "");
+      // her voice can echo back into the mic for a beat; ignore it
+      speakingEchoGuard = Date.now() + 900;
+      bargeHeard = []; pausedForBarge = false; bargeBumped = false;
+      herWords = new Set();
+      if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+      // something he said while she was talking or thinking is waiting
+      if (inputEl.value.trim()) {
+        formEl.requestSubmit();
+        inputEl.value = "";
+        return;
+      }
+      if (faceEl.classList.contains("speaking")) setFace("listening", voiceMode ? "listening" : "");
       // hands-free: once Donna finishes a voice turn, listen again
       if (voiceMode && recognition && !thinking) {
         setTimeout(function () {
@@ -967,12 +981,132 @@
     // resume audio the first time the visitor taps anywhere
     document.addEventListener("click", resumeAudio, { once: true });
 
+    // ============ BARGE-IN: he can cut in while she talks ============
+    // Like a human: a quick bump ("yeah", "wait") gets a soft "mm-hmm" and
+    // she picks up right where she left off. Real talk stops her and he gets
+    // the floor. Her own voice coming back through the phone speaker is
+    // ignored: its words match the words she is saying.
+    let herWords = new Set();
+    let prevFreshKey = "";
+    let bargeHeard = [];
+    let bargeStarted = 0;
+    let bargeTimer = null;
+    let pausedForBarge = false;
+    let bargeBumped = false;
+    let backchannelUntil = 0;
+
+    function wordsOf(text) {
+      return String(text).toLowerCase().replace(/[^a-z' ]+/g, " ")
+        .split(/\s+/).filter(function (w) { return w.length > 1; });
+    }
+
+    function startBargeWatch(text) {
+      herWords = new Set(wordsOf(text));
+      prevFreshKey = "";
+      bargeHeard = [];
+      bargeBumped = false;
+      pausedForBarge = false;
+      if (bargeTimer) { clearTimeout(bargeTimer); bargeTimer = null; }
+    }
+
+    function pausePlayback() {
+      if (speakingAudio && currentAudio) { try { currentAudio.pause(); } catch (e) {} return; }
+      if (speakingSynth) { try { speechSynthesis.pause(); } catch (e) {} }
+    }
+
+    function resumePlayback() {
+      if (speakingAudio && currentAudio) {
+        const p = currentAudio.play();
+        if (p && p.catch) p.catch(function () {});
+        return;
+      }
+      if (speakingSynth) { try { speechSynthesis.resume(); } catch (e) {} }
+    }
+
+    function backchannelThenResume() {
+      let done = false;
+      const go = function () {
+        if (done) return;
+        done = true;
+        if (speakingAudio || speakingSynth) resumePlayback();
+      };
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("mm-hmm");
+        if (donnaVoice) u.voice = donnaVoice;
+        u.rate = 1.05; u.volume = 0.85;
+        u.onend = go; u.onerror = go;
+        speechSynthesis.speak(u);
+      } catch (e) { go(); }
+      setTimeout(go, 1500); // the backchannel always hands the floor back
+    }
+
+    function armBargeTimer() {
+      if (bargeTimer) clearTimeout(bargeTimer);
+      bargeTimer = setTimeout(function () {
+        bargeTimer = null;
+        if (!(speakingAudio || speakingSynth)) return;
+        const heldMs = Date.now() - bargeStarted;
+        if (heldMs < 2800 && !bargeBumped) {
+          // a quick bump: soft backchannel, then she continues her thought
+          bargeBumped = true;
+          pausedForBarge = false;
+          backchannelUntil = Date.now() + 2600;
+          backchannelThenResume();
+        } else {
+          // he kept talking: she stops and he gets the floor
+          stopPlaybackForBarge();
+        }
+      }, 1600);
+    }
+
+    function stopPlaybackForBarge() {
+      if (bargeTimer) { clearTimeout(bargeTimer); bargeTimer = null; }
+      pausedForBarge = false;
+      speakingAudio = false;
+      speakingSynth = false;
+      if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
+      try { speechSynthesis.cancel(); } catch (e) {}
+      const said = bargeHeard.join(" ");
+      bargeHeard = [];
+      herWords = new Set();
+      setFace("listening", said ? "hearing you" : "listening");
+      if (said) {
+        inputEl.value = said;
+        if (silenceTimer) clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(function () {
+          silenceTimer = null;
+          const t = inputEl.value.trim();
+          if (t && !thinking && !speakingAudio && !speakingSynth && okToSend(t)) {
+            lastAutoSent = t.toLowerCase();
+            formEl.requestSubmit();
+            inputEl.value = "";
+          }
+        }, 1400);
+      }
+    }
+
     // ============ YOU TALK WITH THE MIC (hands-free) ============
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let voiceMode = false;   // becomes true the first time the mic is used
     let restartTimer = null;
     let silenceTimer = null;
+    let lastAutoSent = "";
+    let noiseMode = false;
+    let speakingEchoGuard = 0;
+
+    // guards that killed the invite loop: nothing tiny, nothing twice,
+    // and after a noise turn only real fresh speech sends
+    function okToSend(t) {
+      const s = String(t).toLowerCase().trim();
+      if (!s || s === lastAutoSent) return false;
+      if (noiseMode) {
+        const words = s.split(/\s+/).filter(Boolean).length;
+        return words >= 3 || s.length >= 10;
+      }
+      return s.length >= 4;
+    }
 
     if (SpeechRec) {
       recognition = new SpeechRec();
@@ -985,20 +1119,45 @@
         for (let i = 0; i < event.results.length; i++) {
           said += event.results[i][0].transcript;
         }
+        const now = Date.now();
+
+        // while Donna talks: barge-in watch
+        if (speakingAudio || speakingSynth) {
+          if (now < backchannelUntil) return;
+          const fresh = wordsOf(said).filter(function (w) { return !herWords.has(w); });
+          const real = fresh.length >= 2 || (fresh.length === 1 && fresh[0].length >= 4);
+          if (!real) return;
+          // her own echo repeats the same words; real speech keeps changing
+          const key = fresh.join(" ");
+          if (key === prevFreshKey) return;
+          prevFreshKey = key;
+          if (!bargeHeard.length) bargeStarted = now;
+          bargeHeard = fresh;
+          if (!pausedForBarge) { pausedForBarge = true; pausePlayback(); }
+          armBargeTimer();
+          return;
+        }
+
+        // right after she finished, her own voice echoes back: ignore it
+        if (now < speakingEchoGuard) { inputEl.value = ""; return; }
+
         inputEl.value = said;
       if (said.trim()) {
-        setFace("listening", "hearing you: " + said.trim());
+        setFace("listening", "hearing you");
+        const ws = said.toLowerCase().split(/\s+/).filter(Boolean);
+        if (ws.length >= 3 || said.trim().length >= 10) noiseMode = false;
         // fast ear: once he goes quiet for a beat, answer right away
         // instead of waiting for the browser's slow end-of-speech wait
         if (silenceTimer) clearTimeout(silenceTimer);
         silenceTimer = setTimeout(function () {
-          if (inputEl.value.trim() && !thinking && !speakingAudio && !speakingSynth) {
-            // no mic stop here: stopping is what made the beep when he
-            // finished talking. Just send what was heard.
-            formEl.requestSubmit();
-            inputEl.value = "";
-            silenceTimer = null;
-          }
+          silenceTimer = null;
+          const t = inputEl.value.trim();
+          if (!t || thinking || speakingAudio || speakingSynth) return;
+          if (!okToSend(t)) return;
+          // no mic stop here: stopping is what made the beep when he
+          // finished talking. Just send what was heard.
+          formEl.requestSubmit();
+          inputEl.value = "";
         }, 1400);
       }
       };
@@ -1007,10 +1166,13 @@
         micBtn.classList.remove("listening");
         if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
         if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        // keep the ear alive while Donna talks so he can cut in
+        if (speakingAudio || speakingSynth) { restartMic(300); return; }
         const said = inputEl.value.trim();
         if (said && !thinking) {
-          formEl.requestSubmit();
-        } else if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
+          if (okToSend(said)) formEl.requestSubmit();
+          else inputEl.value = "";
+        } else if (voiceMode && !thinking) {
           // heard nothing: keep the hands-free loop going
           restartMic(300);
         }
@@ -1025,7 +1187,7 @@
           return;
         }
         // hands-free: a hiccup or a pause never ends the call, listen again
-        if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
+        if (voiceMode && !thinking) {
           restartMic(400);
         }
       };
@@ -1058,6 +1220,8 @@
       if (thinking) return;
       const text = inputEl.value.trim();
       if (!text) return;
+      const lw = text.toLowerCase().split(/\s+/).filter(Boolean);
+      noiseMode = lw.length < 3 && text.length < 10;
       addBubble(text, "user");
       inputEl.value = "";
       getBotReply(text);
@@ -1188,7 +1352,7 @@
 
     // first greeting once the app is visible
     function greet() {
-      if (!history.length) setFace("idle", "listening - just talk");
+      if (!history.length) setFace("listening", "listening");
     }
     const origShowApp = showApp;
     showApp = function () { origShowApp(); greet(); };
