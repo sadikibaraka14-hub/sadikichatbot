@@ -9,12 +9,12 @@
   <style>
     :root {
       --bg: #050505;
-      --card: #0a1420;
-      --accent: #46c8ff;
+      --card: #141008;
+      --accent: #ffb547;
       --text: #f1f2f6;
       --muted: #8b8fa3;
-      --bot-bubble: #0d1c28;
-      --user-bubble: #145a80;
+      --bot-bubble: #1a150a;
+      --user-bubble: #7a4a10;
       --mouth: 0; /* how open Donna's mouth is, driven by his voice in JS */
     }
 
@@ -36,7 +36,7 @@
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(600px 400px at 50% 30%, rgba(70, 200, 255, 0.12), transparent 70%),
+        radial-gradient(600px 400px at 50% 30%, rgba(255, 181, 71, 0.12), transparent 70%),
         var(--bg);
       display: flex;
       align-items: center;
@@ -57,10 +57,10 @@
       margin: 0 auto 18px;
       border-radius: 50%;
       border: none;
-      background: repeating-conic-gradient(from 0deg, rgba(70, 200, 255, 0.6) 0deg 5deg, transparent 5deg 25deg);
+      background: repeating-conic-gradient(from 0deg, rgba(255, 181, 71, 0.6) 0deg 5deg, transparent 5deg 25deg);
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
-      filter: drop-shadow(0 0 12px rgba(70, 200, 255, 0.55));
+      filter: drop-shadow(0 0 12px rgba(255, 181, 71, 0.55));
       animation: breathe 3s ease-in-out infinite;
     }
 
@@ -79,8 +79,8 @@
 
     #lock-input {
       width: 100%;
-      background: #0a1622;
-      border: 1px solid #1e4258;
+      background: #171309;
+      border: 1px solid #3a2f18;
       border-radius: 10px;
       color: var(--text);
       font-size: 1.2rem;
@@ -127,7 +127,7 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      border-bottom: 1px solid #12283a;
+      border-bottom: 1px solid #241c0e;
     }
 
     header h1 { font-size: 1.2rem; letter-spacing: 3px; }
@@ -156,9 +156,9 @@
       transform: translate(-50%, -46%);
       border-radius: 50%;
       background: radial-gradient(circle,
-        rgba(70, 200, 255, 0.16) 0%,
-        rgba(70, 200, 255, 0.07) 38%,
-        rgba(70, 200, 255, 0.02) 58%,
+        rgba(255, 181, 71, 0.16) 0%,
+        rgba(255, 181, 71, 0.07) 38%,
+        rgba(255, 181, 71, 0.02) 58%,
         transparent 72%);
       filter: blur(4px);
       pointer-events: none;
@@ -172,7 +172,7 @@
       height: min(94vmin, 600px);
       border-radius: 50%;
       background: repeating-radial-gradient(circle at center,
-        rgba(70, 200, 255, 0.09) 0px, rgba(70, 200, 255, 0.09) 1px,
+        rgba(255, 181, 71, 0.09) 0px, rgba(255, 181, 71, 0.09) 1px,
         transparent 1px, transparent 46px);
       -webkit-mask-image: radial-gradient(circle, #000 0%, #000 52%, transparent 74%);
       mask-image: radial-gradient(circle, #000 0%, #000 52%, transparent 74%);
@@ -200,11 +200,11 @@
       position: absolute;
       inset: 18px;
       border-radius: 50%;
-      background: radial-gradient(circle at 50% 40%, #062330 0%, #020a10 72%);
+      background: radial-gradient(circle at 50% 40%, #2a1a04 0%, #0a0602 72%);
       box-shadow:
-        0 0 48px rgba(70, 200, 255, 0.42),
-        inset 0 0 30px rgba(70, 200, 255, 0.32);
-      border: 1px solid rgba(70, 200, 255, 0.45);
+        0 0 48px rgba(255, 181, 71, 0.42),
+        inset 0 0 30px rgba(255, 181, 71, 0.32);
+      border: 1px solid rgba(255, 181, 71, 0.45);
       animation: breathe 3.4s ease-in-out infinite;
     }
 
@@ -212,7 +212,7 @@
     .ring {
       position: absolute;
       border-radius: 50%;
-      border: 1px solid rgba(70, 200, 255, 0.4);
+      border: 1px solid rgba(255, 181, 71, 0.4);
     }
 
     .r1 { inset: 0;    animation: spin 14s linear infinite;  border-style: dashed; }
@@ -220,7 +220,7 @@
       inset: -12px;
       animation: spin 26s linear infinite reverse;
       border: none;
-      background: repeating-conic-gradient(from 0deg, rgba(70, 200, 255, 0.5) 0deg 4deg, transparent 4deg 24deg);
+      background: repeating-conic-gradient(from 0deg, rgba(255, 181, 71, 0.5) 0deg 4deg, transparent 4deg 24deg);
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
     }
@@ -229,8 +229,8 @@
       inset: -26px;
       border: none;
       background: conic-gradient(from 40deg,
-        rgba(70, 200, 255, 0.4) 0deg 42deg, transparent 42deg 180deg,
-        rgba(70, 200, 255, 0.28) 180deg 214deg, transparent 214deg 360deg);
+        rgba(255, 181, 71, 0.4) 0deg 42deg, transparent 42deg 180deg,
+        rgba(255, 181, 71, 0.28) 180deg 214deg, transparent 214deg 360deg);
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
       animation: spin 44s linear infinite;
@@ -240,7 +240,7 @@
       position: absolute;
       width: 26px;
       height: 26px;
-      border: 1px solid rgba(70, 200, 255, 0.45);
+      border: 1px solid rgba(255, 181, 71, 0.45);
       pointer-events: none;
     }
     .hud-corner.tl { top: -40px; left: -40px;  border-right: none; border-bottom: none; }
@@ -254,8 +254,8 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      border: 1px solid rgba(70, 200, 255, 0.55);
-      box-shadow: 0 0 10px rgba(70, 200, 255, 0.4);
+      border: 1px solid rgba(255, 181, 71, 0.55);
+      box-shadow: 0 0 10px rgba(255, 181, 71, 0.4);
       pointer-events: none;
     }
 
@@ -275,8 +275,8 @@
       width: 16px;
       height: 20px;
       border-radius: 8px;
-      background: linear-gradient(180deg, #dff6ff, #46c8ff);
-      box-shadow: 0 0 12px rgba(70, 200, 255, 0.8);
+      background: linear-gradient(180deg, #ffe9b8, #ffb547);
+      box-shadow: 0 0 12px rgba(255, 181, 71, 0.8);
       animation: blink 4.6s infinite;
     }
 
@@ -296,8 +296,8 @@
       width: 40px;
       height: calc(6px + var(--mouth) * 26px);
       border-radius: 999px;
-      background: linear-gradient(180deg, #a5e6ff, #1e9ad6);
-      box-shadow: 0 0 14px rgba(70, 200, 255, 0.7);
+      background: linear-gradient(180deg, #ffcf7d, #d98a1f);
+      box-shadow: 0 0 14px rgba(255, 181, 71, 0.7);
       transition: height 0.06s linear;
     }
 
@@ -313,17 +313,17 @@
 
     .face-wrap.listening .orb {
       box-shadow:
-        0 0 66px rgba(70, 200, 255, 0.55),
-        inset 0 0 34px rgba(70, 200, 255, 0.3);
-      border-color: rgba(70, 200, 255, 0.6);
+        0 0 66px rgba(255, 181, 71, 0.55),
+        inset 0 0 34px rgba(255, 181, 71, 0.3);
+      border-color: rgba(255, 181, 71, 0.6);
     }
 
-    .face-wrap.listening .ring { border-color: rgba(70, 200, 255, 0.6); }
+    .face-wrap.listening .ring { border-color: rgba(255, 181, 71, 0.6); }
 
     .face-wrap.speaking .orb {
       box-shadow:
-        0 0 74px rgba(70, 200, 255, 0.65),
-        inset 0 0 38px rgba(70, 200, 255, 0.4);
+        0 0 74px rgba(255, 181, 71, 0.65),
+        inset 0 0 38px rgba(255, 181, 71, 0.4);
     }
 
     /* tap-to-speak hint when the browser blocks autoplay */
@@ -388,7 +388,7 @@
       display: flex;
       gap: 10px;
       padding: 12px max(16px, env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));
-      border-top: 1px solid #12283a;
+      border-top: 1px solid #241c0e;
       align-items: center;
       width: 100%;
       max-width: 780px;
@@ -397,8 +397,8 @@
 
     #chat-input {
       flex: 1;
-      background: #0a1622;
-      border: 1px solid #1e4258;
+      background: #171309;
+      border: 1px solid #3a2f18;
       border-radius: 10px;
       color: var(--text);
       font-size: 0.95rem;
@@ -410,8 +410,8 @@
     #chat-input:focus { border-color: var(--accent); }
 
     .icon-btn {
-      background: #0a1622;
-      border: 1px solid #1e4258;
+      background: #171309;
+      border: 1px solid #3a2f18;
       border-radius: 10px;
       color: var(--text);
       font-size: 1.05rem;
@@ -423,26 +423,15 @@
     .icon-btn:hover { border-color: var(--accent); }
 
     .icon-btn.listening {
-      background: #12506e;
-      border-color: #46c8ff;
+      background: #8a5a14;
+      border-color: #ffb547;
       animation: pulse 1.2s infinite;
     }
 
-    /* mic signs gone entirely (Sadiki's ask): the little lock button up top,
-       the live waveform bars, and the pulsing "listening" state on any button */
-    #lock-btn { display: none !important; }
-    #wave     { display: none !important; }
-    .icon-btn.listening {
-      background: #0a1622;
-      border-color: #1e4258;
-      animation: none !important;
-      box-shadow: none !important;
-    }
-
     @keyframes pulse {
-      0%   { box-shadow: 0 0 0 0 rgba(70, 200, 255, 0.5); }
-      70%  { box-shadow: 0 0 0 10px rgba(70, 200, 255, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(70, 200, 255, 0); }
+      0%   { box-shadow: 0 0 0 0 rgba(255, 181, 71, 0.5); }
+      70%  { box-shadow: 0 0 0 10px rgba(255, 181, 71, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 181, 71, 0); }
     }
 
     #send-btn {
@@ -480,8 +469,8 @@
       inset: 12%;
       border-radius: 50%;
       background:
-        repeating-radial-gradient(circle at 50% 50%, rgba(70, 200, 255, 0.3) 0 1px, transparent 1px 9px),
-        repeating-conic-gradient(from 0deg, rgba(70, 200, 255, 0.2) 0deg 5deg, transparent 5deg 24deg);
+        repeating-radial-gradient(circle at 50% 50%, rgba(255, 170, 60, 0.3) 0 1px, transparent 1px 9px),
+        repeating-conic-gradient(from 0deg, rgba(255, 170, 60, 0.2) 0deg 5deg, transparent 5deg 24deg);
       animation: spin 40s linear infinite;
     }
     .orb::after {
@@ -489,7 +478,7 @@
       position: absolute;
       inset: 32%;
       border-radius: 50%;
-      background: radial-gradient(circle, #eaffff 0%, rgba(70, 200, 255, 0.9) 40%, transparent 78%);
+      background: radial-gradient(circle, #fff3d0 0%, rgba(255, 170, 60, 0.9) 40%, transparent 78%);
       filter: blur(2px);
       animation: breathe 3.4s ease-in-out infinite;
     }
@@ -508,15 +497,26 @@
       width: 4px;
       height: 4px;
       border-radius: 2px;
-      background: rgba(70, 200, 255, 0.9);
-      box-shadow: 0 0 8px rgba(70, 200, 255, 0.55);
+      background: rgba(255, 181, 71, 0.9);
+      box-shadow: 0 0 8px rgba(255, 181, 71, 0.55);
     }
     header h1, .lock-card h1 {
-      color: #9adfff;
-      text-shadow: 0 0 16px rgba(70, 200, 255, 0.5);
+      color: #ffc169;
+      text-shadow: 0 0 16px rgba(255, 181, 71, 0.5);
     }
     .face-state { color: #ff8d80; }
     .face-state.alert { display: block; }
+
+    /* every mic sign gone entirely (Sadiki's ask): the mic button and the
+       empty bar it sat in, the lock button up top, the live waveform, and
+       the pulsing listening state */
+    #mic-btn, .input-row, #lock-btn, #wave { display: none !important; }
+    .icon-btn.listening {
+      background: #171309;
+      border-color: #3a2f18;
+      animation: none !important;
+      box-shadow: none !important;
+    }
 </style>
 </head>
 <body>
