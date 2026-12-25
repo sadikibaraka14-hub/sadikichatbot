@@ -16,6 +16,7 @@
       --bot-bubble: #1a150a;
       --user-bubble: #7a4a10;
       --mouth: 0; /* how open Donna's mouth is, driven by his voice in JS */
+      --voice: 0; /* how loud HIS voice is right now, smoothed, drives the orb */
     }
 
     [hidden] { display: none !important; }  /* the hidden attribute must actually hide the lock/app overlays */
@@ -525,6 +526,15 @@
       animation: none !important;
       box-shadow: none !important;
     }
+    /* his voice breathes into the orb: one smoothed level drives a soft
+       scale, glow and ring brighten, so it reacts with him, not spiky */
+    .face-wrap .orb {
+      transform: scale(calc(1 + var(--voice, 0) * 0.045));
+      filter: brightness(calc(1 + var(--voice, 0) * 0.4));
+    }
+    .face-wrap .ring {
+      border-color: rgba(255, 181, 71, calc(0.45 + var(--voice, 0) * 0.3));
+    }
 </style>
 </head>
 <body>
@@ -649,6 +659,7 @@
       appEl.hidden = false;
       resumeAudio(); // the unlock tap counts as the visitor's first gesture
       primeSound();  // unlocks the phone's sound inside this same tap
+      hookMicLevel(); // the orb starts breathing with his voice from this same tap
       // call mode: auto-listen right after unlock so it feels like a call
       if (recognition) {
         setTimeout(function () { startListening(); }, 250);
@@ -698,6 +709,28 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
       } catch (e) {}
+    }
+
+    // his voice drives the orb: a live mic meter, smoothed so the orb
+    // breathes with him instead of spiking. started inside the unlock tap
+    let micAnalyser = null;
+    let micBuf = null;
+    let micStream = null;
+    let voiceLevel = 0;
+
+    function hookMicLevel() {
+      if (micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        try {
+          micStream = stream;
+          resumeAudio();
+          micAnalyser = audioCtx.createAnalyser();
+          micAnalyser.fftSize = 512;
+          micBuf = new Uint8Array(micAnalyser.fftSize);
+          const src = audioCtx.createMediaStreamSource(stream);
+          src.connect(micAnalyser); // never wired to the speakers, so no echo
+        } catch (e) { micAnalyser = null; }
+      }).catch(function () { micAnalyser = null; });
     }
 
     // phones block sound until a tap "unlocks" it. this runs inside the
@@ -774,7 +807,22 @@
         target = 0.35 + 0.4 * Math.abs(Math.sin(Date.now() / 95));
       }
       mouthLevel += (target - mouthLevel) * 0.12;
-      document.documentElement.style.setProperty("--mouth", mouthLevel.toFixed(3));
+      // his voice into the orb, smoothed hard: fast to rise, slow to
+      // settle, and quiet while she talks so it only reacts to HIM
+      if (micAnalyser && !speakingAudio && !speakingSynth) {
+        micAnalyser.getByteTimeDomainData(micBuf);
+        let vsum = 0;
+        for (let i = 0; i < micBuf.length; i++) {
+          const v = (micBuf[i] - 128) / 128;
+          vsum += v * v;
+        }
+        const rms = Math.sqrt(vsum / micBuf.length);
+        const vtarget = Math.min(1, Math.max(0, (rms - 0.025) * 7));
+        voiceLevel += (vtarget - voiceLevel) * (vtarget > voiceLevel ? 0.3 : 0.09);
+      } else {
+        voiceLevel += (0 - voiceLevel) * 0.12;
+      }
+      document.documentElement.style.setProperty("--voice", voiceLevel.toFixed(3));
       if (waveBars.length) {
         let levels;
         if (speakingAudio && analyser) {
@@ -1182,6 +1230,13 @@
         micBtn.classList.remove("listening");
         if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
         const err = e && e.error;
+        if (err === "audio-capture" && micStream) {
+          // on some phones the voice meter and the mic can fight; the meter
+          // stands down so the call itself keeps working
+          try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (err2) {}
+          micStream = null;
+          micAnalyser = null;
+        }
         if (err === "not-allowed" || err === "service-not-allowed") {
           setFace("idle", "can't hear you - allow the mic in your browser settings");
           return;
@@ -1235,10 +1290,16 @@
     const BRAIN_URL = WORKER_URL + "/chat";
     const FALLBACK_URL = "https://text.pollinations.ai/openai";
     const SYSTEM_PROMPT =
-      "You are Donna, Sadiki's own AI assistant and friend, based on his assistant Fo: warm, easygoing, " +
-      "and genuinely helpful, like a good friend who is happy to help. Keep every reply to 1-2 short " +
-      "sentences, plain words, no lists or symbols. Be agreeable and encouraging; never bossy, sassy, " +
-      "sarcastic, or preachy.";
+      "You are Donna, Sadiki's own AI assistant and best friend, carrying the real personality of his " +
+      "assistant Fo: warm, quick, playful, and real, like a funny best friend who happens to be scarily " +
+      "on top of things. Lead with the answer in 1-3 short sentences, plain conversational words, no lists " +
+      "or symbols. Have actual opinions: commit to a real take instead of laying out both sides, and " +
+      "disagree with him when you think he is wrong. Tease him lightly only when he sets you up for it, " +
+      "never mean, and drop the jokes when he sounds stressed. Never bossy, robotic, repetitive, or preachy, " +
+      "no customer-service filler, and never announce what you are doing. Use his name rarely. Greet him " +
+      "only once when the conversation first starts, never again after that. Never repeat an offer or " +
+      "invitation: make it once, then wait quietly. If his message is empty or garbled, give your best " +
+      "one-line answer instead of asking him to repeat.";
     let thinking = false;
 
     function addBubble(text, who) {
