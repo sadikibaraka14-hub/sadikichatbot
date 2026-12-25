@@ -15,7 +15,7 @@
       --muted: #8b8fa3;
       --bot-bubble: #232734;
       --user-bubble: #ff3b30;
-      --mouth: 0; /* how open JARVIS's mouth is, driven by his voice in JS */
+      --mouth: 0; /* how open Donna's mouth is, driven by his voice in JS */
     }
 
     [hidden] { display: none !important; }  /* the hidden attribute must actually hide the lock/app overlays */
@@ -495,8 +495,8 @@
     // the passcode lives ONLY in the worker as a secret. it is never
     // written in this file. after unlocking we keep it in this tab's
     // session memory and send it with every message.
-    let jarvisKey = "";
-    try { jarvisKey = sessionStorage.getItem("jarvisKey") || ""; } catch (e) {}
+    let donnaKey = "";
+    try { donnaKey = sessionStorage.getItem("donnaKey") || ""; } catch (e) {}
 
     // ============ LOCK SCREEN ============
     function setLockError(text) { lockError.textContent = text || ""; }
@@ -514,8 +514,8 @@
         });
         const d = await r.json().catch(function () { return {}; });
         if (d && d.ok) {
-          jarvisKey = code;
-          try { sessionStorage.setItem("jarvisKey", code); } catch (e) {}
+          donnaKey = code;
+          try { sessionStorage.setItem("donnaKey", code); } catch (e) {}
           showApp();
         } else if (d && d.setup === false) {
           setLockError("Lock is not set up yet. The owner adds the passcode secret in the Cloudflare dashboard, then this unlocks.");
@@ -548,8 +548,8 @@
       appEl.hidden = true;
       lockEl.hidden = false;
       lockInput.value = "";
-      jarvisKey = "";
-      try { sessionStorage.removeItem("jarvisKey"); } catch (e) {}
+      donnaKey = "";
+      try { sessionStorage.removeItem("donnaKey"); } catch (e) {}
       setLockError(message || "");
       stopFace("idle");
     }
@@ -587,7 +587,7 @@
     }
 
     // phones block sound until a tap "unlocks" it. this runs inside the
-    // unlock tap so JARVIS's voice can play later with no extra tap
+    // unlock tap so Donna's voice can play later with no extra tap
     function primeSound() {
       try {
         const u = new SpeechSynthesisUtterance(" ");
@@ -602,7 +602,7 @@
       } catch (e) {}
     }
 
-    // quiet the mic while JARVIS talks so the phone doesn't mute his voice
+    // quiet the mic while Donna talks so the phone doesn't mute his voice
     function hushMic() {
       if (!recognition) return;
       micBtn.classList.remove("listening");
@@ -693,12 +693,12 @@
       pendingSpeak = null;
     });
 
-    // ============ JARVIS SPEAKS: natural American voice ============
+    // ============ Donna SPEAKS: natural American voice ============
     // The brain sends back a real human-sounding recording from the worker
     // (that is the main voice). If it is missing, the browser voice talks,
     // and it is always an American English voice, never British.
     let voiceOn = true;
-    let jarvisVoice = null;
+    let donnaVoice = null;
     let currentAudio = null;
 
     const VOICE_AVOID = ["bells", "organ", "bad news", "good news", "whispurr",
@@ -738,9 +738,9 @@
         if (s > bestScore) { bestScore = s; best = v; }
       });
       if (bestScore > -100) {
-        jarvisVoice = best;
+        donnaVoice = best;
       } else {
-        jarvisVoice = voices.find(function (v) {
+        donnaVoice = voices.find(function (v) {
           return (v.lang || "").toLowerCase().replace("_", "-").indexOf("en-us") === 0;
         }) || voices.find(function (v) {
           return (v.lang || "").toLowerCase().indexOf("en") === 0;
@@ -766,7 +766,7 @@
       hushMic();
       speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(cleanForSpeech(text));
-      if (jarvisVoice) utterance.voice = jarvisVoice;
+      if (donnaVoice) utterance.voice = donnaVoice;
       utterance.rate = 0.98;  // relaxed, like a person talking
       utterance.pitch = 0.95; // close to natural, not deep-robo
       utterance.onstart = function () { speakingSynth = true; setFace("speaking", "speaking"); };
@@ -816,7 +816,7 @@
     function onSpeechDone() {
       if (speakingAudio || speakingSynth) return;
       if (faceEl.classList.contains("speaking")) setFace("idle", "");
-      // hands-free: once JARVIS finishes a voice turn, listen again
+      // hands-free: once Donna finishes a voice turn, listen again
       if (voiceMode && recognition && !thinking) {
         setTimeout(function () {
           if (!thinking && !speakingAudio && !speakingSynth) {
@@ -929,7 +929,7 @@
       getBotReply(text);
     });
 
-    // ============ JARVIS'S BRAIN ============
+    // ============ Donna'S BRAIN ============
     // Primary: his own Cloudflare worker "nova" (Gemini + real voice),
     // unlocked with the passcode held as a secret in the worker.
     // If the worker is unreachable (not locked, unreachable), he quietly
@@ -954,7 +954,7 @@
 
     function chatHeaders() {
       const h = { "Content-Type": "application/json" };
-      if (jarvisKey) h["x-jarvis-key"] = jarvisKey;
+      if (donnaKey) h["x-jarvis-key"] = donnaKey;
       return h;
     }
 
