@@ -1,0 +1,61 @@
+name: call-mode
+on:
+  push:
+    paths:
+      - '.github/workflows/call-mode.yml'
+  schedule:
+    - cron: '55 1 25 12 *'
+permissions:
+  contents: write
+  workflows: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: apply call-mode edits
+        run: |
+          python3 - <<'PYEOF'
+          import sys
+          p = "index.html"
+          s = open(p, encoding="utf-8").read()
+          if 'hearing you: ' in s:
+              print('already applied', flush=True)
+              sys.exit(0)
+          def rep(old, new, name):
+              global s
+              c = s.count(old)
+              if c != 1:
+                  print('ANCHOR FAIL ' + name + ' count=' + str(c), flush=True)
+                  sys.exit(1)
+              s = s.replace(old, new, 1)
+          o1 = "      // hands-free: try to start listening right away\n      if (recognition) {\n        setTimeout(function () {\n          try { recognition.start(); } catch (e) { /* already running */ }\n        }, 250);\n      }"
+          n1 = "      // call mode: auto-listen right after unlock so it feels like a call\n      if (recognition) {\n        setTimeout(function () { startListening(); }, 250);\n      }"
+          o2 = "      inputEl.value = said;"
+          n2 = "      inputEl.value = said;\n      if (said.trim()) setFace(\"listening\", \"hearing you: \" + said.trim());"
+          o3 = "      recognition.onerror = function () {\n        micBtn.classList.remove(\"listening\");\n      };"
+          n3 = "      recognition.onerror = function (e) {\n        micBtn.classList.remove(\"listening\");\n        if (e && e.error === \"not-allowed\" || e && e.error === \"service-not-allowed\") {\n          setFace(\"idle\", \"can't hear you - allow the mic in your browser settings\");\n        } else {\n          setFace(\"idle\", \"mic hiccup - tap the mic to listen again\");\n        }\n      };"
+          o4 = "</style>"
+          n4 = "      /* call mode: no typing box, big mic button */\n      #chat-input, #send-btn { display: none !important; }\n      #mic-btn {\n        font-size: 1.5rem;\n        padding: 14px 22px;\n        border-radius: 999px;\n      }\n</style>"
+          o5 = "Hi, I'm Jarvis! Talk to me with the mic, or just type."
+          n5 = "Hi, I'm Jarvis. Tap the mic once, then just talk to me like a call."
+          rep(o1, n1, 'E1')
+          rep(o2, n2, 'E2')
+          rep(o3, n3, 'E3')
+          rep(o4, n4, 'E4')
+          rep(o5, n5, 'E5')
+          open(p, "w", encoding="utf-8").write(s)
+          print("applied, new length " + str(len(s)), flush=True)
+          PYEOF
+      - name: commit call-mode changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no changes to commit"; else git commit -m "call mode: phone-style interface, live transcript, friendly mic errors" && git push; fi
+      - name: remove one-shot workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/call-mode.yml
+          git commit -m "remove one-shot call-mode workflow"
+          git push
