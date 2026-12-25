@@ -439,6 +439,54 @@
     }
 
     .icon-btn:hover { border-color: var(--accent); }
+    .icon-btn.on {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+      color: var(--accent);
+    }
+    #donna-show {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.82);
+      cursor: pointer;
+    }
+    #donna-show img {
+      max-width: 88vw;
+      max-height: 78vh;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 0 34px var(--accent);
+    }
+    #access-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 86px;
+      transform: translateX(-50%);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      max-width: 88vw;
+      padding: 12px 16px;
+      background: rgba(10, 8, 2, 0.94);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      color: #f5e7c8;
+      font-size: 13px;
+    }
+    #access-banner button {
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
 
     .icon-btn.listening {
       background: #8a5a14;
@@ -569,7 +617,8 @@
   <div id="app" hidden>
     <header>
       <div class="head-right">
-        <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
+        <button id="cam-btn" class="icon-btn" type="button" title="Let Donna see you (camera)">📷</button>
+      <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
         <button id="lock-btn" class="icon-btn" type="button" title="Lock again">🔒</button>
       </div>
     </header>
@@ -600,6 +649,8 @@
 
     <section class="messages" id="messages"></section>
 
+    <div id="donna-show"><img alt="What Donna is showing you" /></div>
+    <div id="access-banner"><span id="access-text"></span><button id="access-grant" type="button">Grant</button><button id="access-dismiss" type="button">Not now</button></div>
     <form class="input-row" id="chat-form">
       <button id="mic-btn" class="icon-btn" type="button" title="Talk">🎤</button>
       <input id="chat-input" type="text" placeholder="Type or tap the mic..." autocomplete="off" />
@@ -1302,6 +1353,7 @@
     // If the worker is unreachable (not locked, unreachable), he quietly
     // falls back to the free pollinations.ai brain so he always answers.
     const BRAIN_URL = WORKER_URL + "/chat";
+    let lastBotReply = "", lastBotReplyAt = 0;
     const FALLBACK_URL = "https://text.pollinations.ai/openai";
     const SYSTEM_PROMPT =
       "You are Donna, Sadiki's own AI assistant and best friend, carrying the real personality of his " +
@@ -1333,6 +1385,82 @@
       return h;
     }
 
+    // --- phase 2: camera sight, show-on-screen, access grants ---
+    const camBtn = document.getElementById("cam-btn");
+    let camStream = null, camOn = false;
+    const camVideo = document.createElement("video");
+    camVideo.muted = true;
+    camVideo.playsInline = true;
+
+    async function toggleCam() {
+      if (camOn) {
+        if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); });
+        camStream = null;
+        camOn = false;
+        camBtn.classList.remove("on");
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640 } });
+        camVideo.srcObject = camStream;
+        await camVideo.play();
+        camOn = true;
+        camBtn.classList.add("on");
+      } catch (e) {
+        addBubble("Camera didn't open. Check the permission.", "bot");
+      }
+    }
+
+    function grabFrame() {
+      if (!camOn || !camVideo.videoWidth) return "";
+      const c = document.createElement("canvas");
+      const scale = Math.min(1, 640 / camVideo.videoWidth);
+      c.width = Math.round(camVideo.videoWidth * scale);
+      c.height = Math.round(camVideo.videoHeight * scale);
+      c.getContext("2d").drawImage(camVideo, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.6);
+    }
+
+    camBtn.addEventListener("click", toggleCam);
+
+    const showEl = document.getElementById("donna-show");
+    let showTimer = null;
+    function showImageOverlay(url) {
+      const img = showEl.querySelector("img");
+      img.src = url;
+      showEl.style.display = "flex";
+      if (showTimer) clearTimeout(showTimer);
+      showTimer = setTimeout(hideShow, 15000);
+    }
+    function hideShow() {
+      showEl.style.display = "none";
+      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+    }
+    showEl.addEventListener("click", hideShow);
+
+    const bannerEl = document.getElementById("access-banner");
+    const bannerText = document.getElementById("access-text");
+    function showAccessBanner(what) {
+      bannerText.textContent = "Donna needs: " + what;
+      bannerEl.style.display = "flex";
+      bannerEl.dataset.what = what;
+    }
+    function hideBanner() { bannerEl.style.display = "none"; }
+    document.getElementById("access-dismiss").addEventListener("click", hideBanner);
+    document.getElementById("access-grant").addEventListener("click", function () {
+      const what = (bannerEl.dataset.what || "");
+      const low = what.toLowerCase();
+      let grants = [];
+      try { grants = JSON.parse(localStorage.getItem("donnaGrants") || "[]"); } catch (e) { grants = []; }
+      if (!Array.isArray(grants)) grants = [];
+      if (grants.indexOf(what) < 0) grants.push(what);
+      try { localStorage.setItem("donnaGrants", JSON.stringify(grants)); } catch (e) {}
+      hideBanner();
+      if (low.indexOf("camera") > -1 || low.indexOf("see") > -1 || low.indexOf("video") > -1) {
+        if (!camOn) toggleCam();
+      }
+    });
+
     function getBotReply(userMessage, retries) {
       if (thinking) return;
       thinking = true;
@@ -1350,6 +1478,12 @@
       });
       const payload = { messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent) };
 
+      // the worker brain gets the plain message plus an optional camera
+      // frame; it keeps its own long-term memory server-side now.
+      const brainPayload = { message: userMessage };
+      const camFrame = grabFrame();
+      if (camFrame) brainPayload.image = camFrame;
+
       function readReply(data) {
         return (
           (data && data.choices && data.choices[0] && data.choices[0].message &&
@@ -1361,7 +1495,7 @@
       fetch(BRAIN_URL, {
         method: "POST",
         headers: chatHeaders(),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(brainPayload)
       })
         .then(function (r) {
           if (r.status === 401) { showLock("Locked. Enter the passcode."); throw { stop: true }; }
@@ -1379,6 +1513,13 @@
           typingEl.remove();
           thinking = false;
           const reply = readReply(data);
+          if (data && data.showImage) showImageOverlay(data.showImage);
+          if (data && data.accessRequest) showAccessBanner(data.accessRequest);
+          // dedup: an identical reply within 6s is dropped, so she can never
+          // look like she repeated herself
+          const now = Date.now();
+          if (reply === lastBotReply && now - lastBotReplyAt < 6000) { return; }
+          lastBotReply = reply; lastBotReplyAt = now;
           addBubble(reply, "bot");
           if (data && data.audio) { playAudio(data.audio, reply); } else { speak(reply); }
         })
