@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>JARVIS</title>
+  <title>Donna</title>
 
   <!-- styles: colors and spacing for the whole page -->
   <style>
@@ -427,7 +427,7 @@
   <div id="lock">
     <div class="lock-card">
       <div class="lock-orb"></div>
-      <h1>JARVIS</h1>
+      <h1>Donna</h1>
       <p>Private assistant. Enter the passcode.</p>
       <input id="lock-input" type="password" inputmode="text" autocomplete="off"
              placeholder="passcode" aria-label="Passcode" />
@@ -439,7 +439,7 @@
   <!-- ============ THE APP: fills the whole screen ============ -->
   <div id="app" hidden>
     <header>
-      <h1>JARVIS</h1>
+      <h1>Donna</h1>
       <div class="head-right">
         <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
         <button id="lock-btn" class="icon-btn" type="button" title="Lock again">🔒</button>
@@ -458,7 +458,7 @@
           <div class="eye right"></div>
           <div class="mouth"></div>
         </div>
-        <div id="tap-hint">Tap to let JARVIS speak</div>
+        <div id="tap-hint">Tap to let Donna speak</div>
       </div>
       <div class="face-state" id="face-state"></div>
     </div>
@@ -466,7 +466,7 @@
     <section class="messages" id="messages"></section>
 
     <form class="input-row" id="chat-form">
-      <button id="mic-btn" class="icon-btn" type="button" title="Talk to JARVIS">🎤</button>
+      <button id="mic-btn" class="icon-btn" type="button" title="Talk to Donna">🎤</button>
       <input id="chat-input" type="text" placeholder="Type or tap the mic..." autocomplete="off" />
       <button id="send-btn" type="submit">Send</button>
     </form>
@@ -937,7 +937,7 @@
     const BRAIN_URL = WORKER_URL + "/chat";
     const FALLBACK_URL = "https://text.pollinations.ai/openai";
     const SYSTEM_PROMPT =
-      "You are JARVIS, a warm, witty AI assistant on Sadiki's personal website. " +
+      "You are Donna, a warm, witty AI assistant on Sadiki's personal website. " +
       "Keep every reply to 1-2 short sentences. Stay helpful and a little playful.";
     let thinking = false;
 
