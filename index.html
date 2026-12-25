@@ -10,11 +10,11 @@
     :root {
       --bg: #0f1117;
       --card: #171a23;
-      --accent: #7c6cff;
+      --accent: #ff3b30;
       --text: #f1f2f6;
       --muted: #8b8fa3;
       --bot-bubble: #232734;
-      --user-bubble: #7c6cff;
+      --user-bubble: #ff3b30;
       --mouth: 0; /* how open JARVIS's mouth is, driven by his voice in JS */
     }
 
@@ -57,7 +57,7 @@
       margin: 0 auto 18px;
       border-radius: 50%;
       border: 2px solid var(--accent);
-      box-shadow: 0 0 30px rgba(124, 108, 255, 0.45), inset 0 0 18px rgba(124, 108, 255, 0.25);
+      box-shadow: 0 0 34px rgba(255, 59, 48, 0.5), inset 0 0 20px rgba(255, 59, 48, 0.28);
       animation: breathe 3s ease-in-out infinite;
     }
 
@@ -156,11 +156,11 @@
       position: absolute;
       inset: 18px;
       border-radius: 50%;
-      background: radial-gradient(circle at 50% 38%, #2c2f52 0%, #191c2b 70%);
+      background: radial-gradient(circle at 50% 40%, #520b08 0%, #1a0505 72%);
       box-shadow:
-        0 0 42px rgba(124, 108, 255, 0.35),
-        inset 0 0 26px rgba(124, 108, 255, 0.22);
-      border: 1px solid rgba(124, 108, 255, 0.35);
+        0 0 48px rgba(255, 59, 48, 0.42),
+        inset 0 0 30px rgba(255, 59, 48, 0.32);
+      border: 1px solid rgba(255, 59, 48, 0.45);
       animation: breathe 3.4s ease-in-out infinite;
     }
 
@@ -168,11 +168,11 @@
     .ring {
       position: absolute;
       border-radius: 50%;
-      border: 1px solid rgba(124, 108, 255, 0.4);
+      border: 1px solid rgba(255, 59, 48, 0.4);
     }
 
     .r1 { inset: 0;    animation: spin 14s linear infinite;  border-style: dashed; }
-    .r2 { inset: -12px; animation: spin 26s linear infinite reverse; border-color: rgba(124, 108, 255, 0.22); }
+    .r2 { inset: -12px; animation: spin 26s linear infinite reverse; border-color: rgba(255, 59, 48, 0.22); }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -228,17 +228,17 @@
 
     .face-wrap.listening .orb {
       box-shadow:
-        0 0 58px rgba(229, 72, 77, 0.35),
-        inset 0 0 30px rgba(229, 72, 77, 0.18);
-      border-color: rgba(229, 72, 77, 0.5);
+        0 0 66px rgba(255, 59, 48, 0.55),
+        inset 0 0 34px rgba(255, 59, 48, 0.3);
+      border-color: rgba(255, 59, 48, 0.6);
     }
 
-    .face-wrap.listening .ring { border-color: rgba(229, 72, 77, 0.5); }
+    .face-wrap.listening .ring { border-color: rgba(255, 59, 48, 0.6); }
 
     .face-wrap.speaking .orb {
       box-shadow:
-        0 0 64px rgba(124, 108, 255, 0.55),
-        inset 0 0 30px rgba(124, 108, 255, 0.3);
+        0 0 74px rgba(255, 59, 48, 0.65),
+        inset 0 0 38px rgba(255, 59, 48, 0.4);
     }
 
     /* tap-to-speak hint when the browser blocks autoplay */
@@ -376,6 +376,49 @@
         0%, 100% { transform: translateY(0); }
         50%      { transform: translateY(-16px); }
       }
+    /* ultron look: glowing red brain core, wireframe web, live waveform */
+    .orb::before {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(circle at 50% 50%, rgba(255, 96, 70, 0.3) 0 1px, transparent 1px 9px),
+        repeating-conic-gradient(from 0deg, rgba(255, 96, 70, 0.2) 0deg 5deg, transparent 5deg 24deg);
+      animation: spin 40s linear infinite;
+    }
+    .orb::after {
+      content: "";
+      position: absolute;
+      inset: 32%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffd9c2 0%, rgba(255, 90, 60, 0.9) 40%, transparent 78%);
+      filter: blur(2px);
+      animation: breathe 3.4s ease-in-out infinite;
+    }
+    #wave {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      align-items: flex-end;
+      height: 22px;
+      z-index: 2;
+    }
+    #wave i {
+      width: 4px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255, 82, 62, 0.9);
+      box-shadow: 0 0 8px rgba(255, 59, 48, 0.55);
+    }
+    header h1, .lock-card h1 {
+      color: #ff4438;
+      text-shadow: 0 0 16px rgba(255, 59, 48, 0.5);
+    }
+    .face-state { color: #ff8d80; }
 </style>
 </head>
 <body>
@@ -409,6 +452,7 @@
         <div class="ring r1"></div>
         <div class="ring r2"></div>
         <div class="orb"></div>
+        <div id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="face">
           <div class="eye left"></div>
           <div class="eye right"></div>
@@ -579,6 +623,8 @@
       } catch (e) { analyser = null; }
     }
 
+    const waveBars = document.querySelectorAll("#wave i");
+
     function driveMouth() {
       let target = 0;
       if (speakingAudio && analyser) {
@@ -596,6 +642,37 @@
       }
       mouthLevel += (target - mouthLevel) * 0.3;
       document.documentElement.style.setProperty("--mouth", mouthLevel.toFixed(3));
+      if (waveBars.length) {
+        let levels;
+        if (speakingAudio && analyser) {
+          const step = Math.floor(timeBuf.length / waveBars.length);
+          levels = [];
+          for (let b = 0; b < waveBars.length; b++) {
+            let peak = 0;
+            for (let k = 0; k < step; k += 4) {
+              const v = Math.abs(timeBuf[b * step + k] - 128) / 128;
+              if (v > peak) peak = v;
+            }
+            levels.push(peak);
+          }
+        } else if (speakingSynth) {
+          levels = [];
+          for (let b = 0; b < waveBars.length; b++) {
+            levels.push(0.25 + 0.55 * Math.abs(Math.sin(Date.now() / 90 + b * 0.9)));
+          }
+        } else if (faceEl.classList.contains("listening")) {
+          levels = [];
+          for (let b = 0; b < waveBars.length; b++) {
+            levels.push(0.12 + 0.2 * Math.abs(Math.sin(Date.now() / 500 + b)));
+          }
+        } else {
+          levels = [];
+          for (let b = 0; b < waveBars.length; b++) { levels.push(0.06); }
+        }
+        for (let b = 0; b < waveBars.length; b++) {
+          waveBars[b].style.height = Math.max(3, Math.round(levels[b] * 22)) + "px";
+        }
+      }
       requestAnimationFrame(driveMouth);
     }
     driveMouth();
