@@ -266,7 +266,16 @@
       z-index: 1;
       pointer-events: none;
     }
-    .ring, .orb, .hud-corner, .hud-dot { display: none !important; }
+    .orb, .hud-corner, .hud-dot { display: none !important; }
+    /* the broken hud rings are back and never stop: three loops at once,
+       each on its own speed, so the frame always turns */
+    .ring {
+      transition: opacity 0.6s ease, filter 0.3s ease;
+      opacity: 0.72;
+    }
+    .face-wrap.listening .ring { opacity: 0.95; }
+    .face-wrap.speaking .ring  { opacity: 1; }
+    .face-wrap.thinking .ring  { opacity: 0.85; }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -311,7 +320,6 @@
     }
 
     /* face states */
-    .face-wrap.thinking .ring  { animation-duration: 3s, 5s; }
     .face-wrap.thinking .eye   { animation: look 1.6s ease-in-out infinite; }
 
     @keyframes look {
@@ -516,6 +524,12 @@
     }
     .face-state.alert { color: #ff8d80; }
 
+    /* state visuals: the whole holo shifts with what she is doing, no jumps */
+    .sphere { transition: filter 0.5s ease; }
+    .face-wrap.listening .sphere { filter: brightness(1.12); }
+    .face-wrap.speaking .sphere  { filter: brightness(1.18); }
+    .face-wrap.thinking .sphere  { filter: brightness(1.06); }
+
     /* every mic sign gone entirely (Sadiki's ask): the mic button and the
        empty bar it sat in, the lock button up top, the live waveform, and
        the pulsing listening state */
@@ -533,7 +547,7 @@
       filter: brightness(calc(1 + var(--voice, 0) * 0.4));
     }
     .face-wrap .ring {
-      border-color: rgba(255, 181, 71, calc(0.45 + var(--voice, 0) * 0.3));
+      filter: brightness(calc(1 + var(--voice, 0) * 0.35));
     }
 </style>
 </head>
