@@ -597,7 +597,99 @@
     .face-wrap .ring {
       filter: brightness(calc(1 + var(--voice, 0) * 0.35));
     }
-</style>
+
+    /* ============ BATCH 2: GRAPHICS EXTRAS ============ */
+
+    /* backdrop aura breathes slowly, so the room feels alive when idle */
+    .stage::before {
+      animation: aura-breathe 9s ease-in-out infinite;
+    }
+    @keyframes aura-breathe {
+      0%, 100% { opacity: 0.8; }
+      50%      { opacity: 1; }
+    }
+
+    /* ambient scan: a faint hud light sweeps down the page every so often */
+    #app::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -130px;
+      height: 130px;
+      background: linear-gradient(180deg, transparent, rgba(255, 181, 71, 0.045), transparent);
+      pointer-events: none;
+      z-index: 3;
+      animation: ambient-scan 16s linear infinite;
+    }
+    @keyframes ambient-scan {
+      0%   { top: -130px; }
+      55%  { top: 100%; }
+      100% { top: 100%; }
+    }
+
+    /* idle embers: a few warm motes drift up behind the orb */
+    #dust {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    #dust i {
+      position: absolute;
+      bottom: -8px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(255, 196, 92, 0.85);
+      box-shadow: 0 0 8px rgba(255, 181, 71, 0.55);
+      opacity: 0;
+      animation: dust-float linear infinite;
+    }
+    @keyframes dust-float {
+      0%   { transform: translate(0, 0) scale(1);        opacity: 0; }
+      10%  { opacity: 0.55; }
+      70%  { opacity: 0.3; }
+      100% { transform: translate(var(--dx, 18px), -58vh) scale(0.55); opacity: 0; }
+    }
+
+    /* boot: a quick power-up when the lock lifts. a flare blooms from the
+       core, a scan line sweeps once, and the rings burn bright before
+       settling back to their calm glow */
+    #boot {
+      position: absolute;
+      inset: -12%;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 4;
+      border-radius: 50%;
+    }
+    #app.boot #boot { animation: boot-flash 1.6s ease-out 1; }
+    @keyframes boot-flash {
+      0%   { opacity: 0;   background: radial-gradient(circle at 50% 46%, rgba(255,196,92,0.55) 0%, rgba(255,158,48,0.16) 36%, transparent 68%); }
+      14%  { opacity: 1; }
+      100% { opacity: 0;   background: radial-gradient(circle at 50% 46%, rgba(255,196,92,0) 0%, transparent 68%); }
+    }
+    #app.boot #boot::after {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 6%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(255, 208, 130, 0.8), transparent);
+      box-shadow: 0 0 16px rgba(255, 181, 71, 0.6);
+      animation: boot-scan 1.5s ease-out 1;
+    }
+    @keyframes boot-scan {
+      0%   { top: 8%;  opacity: 0; }
+      12%  { opacity: 1; }
+      100% { top: 90%; opacity: 0; }
+    }
+    #app.boot .ring   { filter: brightness(2.3); }
+    #app.boot .sphere { filter: brightness(1.45); }
+
+  </style>
 </head>
 <body>
 
@@ -625,6 +717,17 @@
 
     <!-- the face: pulses while idle, reacts while thinking, mouth moves with his voice -->
     <div class="stage">
+      <div id="boot" aria-hidden="true"></div>
+      <div id="dust" aria-hidden="true">
+        <i style="left: 18%; animation-duration: 15s; animation-delay: -2s;  --dx: 26px;"></i>
+        <i style="left: 30%; animation-duration: 11s; animation-delay: -7s;  --dx: -18px; width: 2px; height: 2px;"></i>
+        <i style="left: 42%; animation-duration: 18s; animation-delay: -4s;  --dx: 34px; width: 4px; height: 4px;"></i>
+        <i style="left: 55%; animation-duration: 13s; animation-delay: -10s; --dx: -26px;"></i>
+        <i style="left: 66%; animation-duration: 16s; animation-delay: -1s;  --dx: 20px; width: 2px; height: 2px;"></i>
+        <i style="left: 74%; animation-duration: 12s; animation-delay: -6s;  --dx: -30px;"></i>
+        <i style="left: 83%; animation-duration: 19s; animation-delay: -9s;  --dx: 14px; width: 2px; height: 2px;"></i>
+        <i style="left: 24%; animation-duration: 17s; animation-delay: -12s; --dx: -14px;"></i>
+      </div>
       <div class="face-wrap" id="face">
         <canvas id="sphere" class="sphere" aria-hidden="true"></canvas>
         <div class="ring r1"></div>
@@ -674,6 +777,7 @@
     const faceEl     = document.getElementById("face");
     const faceState  = document.getElementById("face-state");
     const tapHintEl  = document.getElementById("tap-hint");
+    var bootTimer = 0;
 
     const WORKER_URL = "https://nova.sadikibaraka14.workers.dev";
     const SILENT_WAV = "data:audio/wav;base64,UklGRqQHAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YYAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
@@ -720,6 +824,12 @@
     });
 
     function showApp() {
+      // batch 2: quick power-up flash when the lock lifts
+      appEl.classList.remove("boot");
+      void appEl.offsetWidth; /* restart the boot animation cleanly */
+      appEl.classList.add("boot");
+      clearTimeout(bootTimer);
+      bootTimer = setTimeout(function () { appEl.classList.remove("boot"); }, 1700);
       lockEl.hidden = true;
       appEl.hidden = false;
       resumeAudio(); // the unlock tap counts as the visitor's first gesture
@@ -733,6 +843,7 @@
 
     function showLock(message) {
       appEl.hidden = true;
+      appEl.classList.remove("boot");
       lockEl.hidden = false;
       lockInput.value = "";
       donnaKey = "";
