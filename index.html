@@ -262,6 +262,7 @@
     .face-wrap.tap           { cursor: pointer; }
 
     .face-state {
+      visibility: hidden; /* no status sign on screen (Sadiki's ask) */
       color: var(--muted);
       font-size: 0.8rem;
       letter-spacing: 2px;
@@ -419,6 +420,7 @@
       text-shadow: 0 0 16px rgba(255, 59, 48, 0.5);
     }
     .face-state { color: #ff8d80; }
+    .face-state.alert { visibility: visible; }
 </style>
 </head>
 <body>
@@ -562,6 +564,9 @@
     function setFace(state, label) {
       faceEl.className = "face-wrap " + state;
       faceState.textContent = label || "";
+      // the status sign stays off screen; only the allow-mic warning shows
+      faceState.classList.toggle("alert",
+        !!(label && label.indexOf("allow the mic") !== -1));
     }
 
     function stopFace(defaultState) {
@@ -603,6 +608,25 @@
     }
 
     // quiet the mic while Donna talks so the phone doesn't mute his voice
+    // keep the ear alive: start the mic, and if the browser says it is
+    // already running (or busy), quietly retry a beat later instead of
+    // leaving the mic dead
+    function restartMic(delay) {
+      if (!recognition) return;
+      if (restartTimer) clearTimeout(restartTimer);
+      restartTimer = setTimeout(function () {
+        restartTimer = null;
+        try { recognition.start(); }
+        catch (e) {
+          setTimeout(function () {
+            if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
+              try { recognition.start(); } catch (e2) {}
+            }
+          }, 250);
+        }
+      }, delay);
+    }
+
     function hushMic() {
       if (!recognition) return;
       micBtn.classList.remove("listening");
@@ -820,9 +844,9 @@
       if (voiceMode && recognition && !thinking) {
         setTimeout(function () {
           if (!thinking && !speakingAudio && !speakingSynth) {
-            try { recognition.start(); } catch (e) { /* already running */ }
+            restartMic(200);
           }
-        }, 400);
+        }, 200);
       }
     }
 
@@ -846,6 +870,7 @@
       recognition = new SpeechRec();
       recognition.lang = "en-US";
       recognition.interimResults = true;
+      recognition.continuous = true;
 
       recognition.onresult = function (event) {
         let said = "";
@@ -862,7 +887,7 @@
           if (inputEl.value.trim() && !thinking && !speakingAudio && !speakingSynth) {
             try { recognition.stop(); } catch (e) { /* already stopping */ }
           }
-        }, 1200);
+        }, 1400);
       }
       };
 
@@ -875,9 +900,7 @@
           formEl.requestSubmit();
         } else if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
           // heard nothing: keep the hands-free loop going
-          restartTimer = setTimeout(function () {
-            try { recognition.start(); } catch (e) { /* already running */ }
-          }, 600);
+          restartMic(300);
         }
       };
 
@@ -891,9 +914,7 @@
         }
         // hands-free: a hiccup or a pause never ends the call, listen again
         if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
-          restartTimer = setTimeout(function () {
-            try { recognition.start(); } catch (e2) { /* already running */ }
-          }, 700);
+          restartMic(400);
         }
       };
     }
@@ -937,8 +958,10 @@
     const BRAIN_URL = WORKER_URL + "/chat";
     const FALLBACK_URL = "https://text.pollinations.ai/openai";
     const SYSTEM_PROMPT =
-      "You are Donna, Sadiki's own AI assistant, based on his assistant Fo: warm, direct, and playful, " +
-      "like a funny best friend. Keep every reply to 1-2 short sentences, plain words, no lists or symbols.";
+      "You are Donna, Sadiki's own AI assistant and friend, based on his assistant Fo: warm, easygoing, " +
+      "and genuinely helpful, like a good friend who is happy to help. Keep every reply to 1-2 short " +
+      "sentences, plain words, no lists or symbols. Be agreeable and encouraging; never bossy, sassy, " +
+      "sarcastic, or preachy.";
     let thinking = false;
 
     function addBubble(text, who) {
