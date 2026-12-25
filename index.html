@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Donna</title>
+  <title>Assistant</title>
 
   <!-- styles: colors and spacing for the whole page -->
   <style>
@@ -123,7 +123,7 @@
       padding: calc(14px + env(safe-area-inset-top)) 20px 12px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       border-bottom: 1px solid #222634;
     }
 
@@ -141,10 +141,51 @@
       flex: 0 0 auto;
     }
 
+    /* backdrop: a centered red aura and faint tech rings behind the orb,
+       so it is not floating on a plain background */
+    .stage::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(88vmin, 540px);
+      height: min(88vmin, 540px);
+      transform: translate(-50%, -46%);
+      border-radius: 50%;
+      background: radial-gradient(circle,
+        rgba(255, 59, 48, 0.16) 0%,
+        rgba(255, 59, 48, 0.07) 38%,
+        rgba(255, 59, 48, 0.02) 58%,
+        transparent 72%);
+      filter: blur(4px);
+      pointer-events: none;
+    }
+    .stage::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(94vmin, 600px);
+      height: min(94vmin, 600px);
+      border-radius: 50%;
+      background: repeating-radial-gradient(circle at center,
+        rgba(255, 59, 48, 0.09) 0px, rgba(255, 59, 48, 0.09) 1px,
+        transparent 1px, transparent 46px);
+      -webkit-mask-image: radial-gradient(circle, #000 0%, #000 52%, transparent 74%);
+      mask-image: radial-gradient(circle, #000 0%, #000 52%, transparent 74%);
+      animation: drift-spin 60s linear infinite;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    @keyframes drift-spin {
+      from { transform: translate(-50%, -46%) rotate(0deg); }
+      to   { transform: translate(-50%, -46%) rotate(360deg); }
+    }
+
     .face-wrap {
       position: relative;
-      width: 190px;
-      height: 190px;
+      width: 214px;
+      height: 214px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -262,7 +303,7 @@
     .face-wrap.tap           { cursor: pointer; }
 
     .face-state {
-      visibility: hidden; /* no status sign on screen (Sadiki's ask) */
+      display: none; /* no status sign on screen at all (Sadiki's ask) */
       color: var(--muted);
       font-size: 0.8rem;
       letter-spacing: 2px;
@@ -420,7 +461,7 @@
       text-shadow: 0 0 16px rgba(255, 59, 48, 0.5);
     }
     .face-state { color: #ff8d80; }
-    .face-state.alert { visibility: visible; }
+    .face-state.alert { display: block; }
 </style>
 </head>
 <body>
@@ -429,7 +470,6 @@
   <div id="lock">
     <div class="lock-card">
       <div class="lock-orb"></div>
-      <h1>Donna</h1>
       <p>Private assistant. Enter the passcode.</p>
       <input id="lock-input" type="password" inputmode="text" autocomplete="off"
              placeholder="passcode" aria-label="Passcode" />
@@ -441,7 +481,6 @@
   <!-- ============ THE APP: fills the whole screen ============ -->
   <div id="app" hidden>
     <header>
-      <h1>Donna</h1>
       <div class="head-right">
         <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
         <button id="lock-btn" class="icon-btn" type="button" title="Lock again">🔒</button>
@@ -460,7 +499,7 @@
           <div class="eye right"></div>
           <div class="mouth"></div>
         </div>
-        <div id="tap-hint">Tap to let Donna speak</div>
+        <div id="tap-hint">Tap to let her speak</div>
       </div>
       <div class="face-state" id="face-state"></div>
     </div>
@@ -468,7 +507,7 @@
     <section class="messages" id="messages"></section>
 
     <form class="input-row" id="chat-form">
-      <button id="mic-btn" class="icon-btn" type="button" title="Talk to Donna">🎤</button>
+      <button id="mic-btn" class="icon-btn" type="button" title="Talk">🎤</button>
       <input id="chat-input" type="text" placeholder="Type or tap the mic..." autocomplete="off" />
       <button id="send-btn" type="submit">Send</button>
     </form>
@@ -885,7 +924,11 @@
         if (silenceTimer) clearTimeout(silenceTimer);
         silenceTimer = setTimeout(function () {
           if (inputEl.value.trim() && !thinking && !speakingAudio && !speakingSynth) {
-            try { recognition.stop(); } catch (e) { /* already stopping */ }
+            // no mic stop here: stopping is what made the beep when he
+            // finished talking. Just send what was heard.
+            formEl.requestSubmit();
+            inputEl.value = "";
+            silenceTimer = null;
           }
         }, 1400);
       }
@@ -943,6 +986,7 @@
     // runs when you press Send or hit Enter
     formEl.addEventListener("submit", function (event) {
       event.preventDefault();
+      if (thinking) return;
       const text = inputEl.value.trim();
       if (!text) return;
       addBubble(text, "user");
