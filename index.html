@@ -2,76 +2,286 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>JARVIS</title>
 
   <!-- styles: colors and spacing for the whole page -->
   <style>
     :root {
-      --bg: #0f1117;          /* page background */
-      --card: #171a23;        /* chat box background */
-      --accent: #7c6cff;      /* main purple color */
-      --text: #f1f2f6;        /* main text color */
-      --muted: #8b8fa3;       /* softer text color */
-      --bot-bubble: #232734;  /* chatbot bubble color */
-      --user-bubble: #7c6cff; /* your message bubble color */
+      --bg: #0f1117;
+      --card: #171a23;
+      --accent: #7c6cff;
+      --text: #f1f2f6;
+      --muted: #8b8fa3;
+      --bot-bubble: #232734;
+      --user-bubble: #7c6cff;
+      --mouth: 0; /* how open JARVIS's mouth is, driven by his voice in JS */
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
 
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    /* the whole chat box */
-    .chat-card {
-      width: 100%;
-      max-width: 480px;
-      background: var(--card);
-      border-radius: 16px;
-      border: 1px solid #262a38;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-      display: flex;
-      flex-direction: column;
       overflow: hidden;
     }
 
+    /* ============ LOCK SCREEN ============ */
+    #lock {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(600px 400px at 50% 30%, rgba(124, 108, 255, 0.12), transparent 70%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+    }
+
+    .lock-card {
+      text-align: center;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .lock-orb {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 30px rgba(124, 108, 255, 0.45), inset 0 0 18px rgba(124, 108, 255, 0.25);
+      animation: breathe 3s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50%      { transform: scale(1.07); opacity: 1; }
+    }
+
+    .lock-card h1 { font-size: 1.6rem; letter-spacing: 6px; }
+
+    .lock-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 10px 0 22px;
+    }
+
+    #lock-input {
+      width: 100%;
+      background: #1f2331;
+      border: 1px solid #323748;
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 1.2rem;
+      letter-spacing: 6px;
+      text-align: center;
+      padding: 13px 14px;
+      outline: none;
+    }
+
+    #lock-input:focus { border-color: var(--accent); }
+
+    #unlock-btn {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #unlock-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    #lock-error {
+      color: #e5484d;
+      font-size: 0.85rem;
+      min-height: 1.2em;
+      margin-top: 12px;
+    }
+
+    /* ============ MAIN APP: FULL SCREEN ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     header {
-      padding: 20px 22px 14px;
+      padding: calc(14px + env(safe-area-inset-top)) 20px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid #222634;
     }
 
-    header h1 { font-size: 1.35rem; letter-spacing: 0.3px; }
+    header h1 { font-size: 1.2rem; letter-spacing: 3px; }
 
-    header p {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin-top: 6px;
-      line-height: 1.45;
-    }
+    header .head-right { display: flex; gap: 8px; align-items: center; }
 
-    /* the scrollable message area */
-    .messages {
-      flex: 1;
-      min-height: 320px;
-      max-height: 55vh;
-      overflow-y: auto;
-      padding: 16px 22px;
+    /* ============ THE FACE ============ */
+    .stage {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      align-items: center;
+      padding: 18px 0 6px;
+      position: relative;
+      flex: 0 0 auto;
     }
 
-    /* one message bubble */
+    .face-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+    }
+
+    /* glowing core the face lives on */
+    .orb {
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 38%, #2c2f52 0%, #191c2b 70%);
+      box-shadow:
+        0 0 42px rgba(124, 108, 255, 0.35),
+        inset 0 0 26px rgba(124, 108, 255, 0.22);
+      border: 1px solid rgba(124, 108, 255, 0.35);
+      animation: breathe 3.4s ease-in-out infinite;
+    }
+
+    /* orbit rings */
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(124, 108, 255, 0.4);
+    }
+
+    .r1 { inset: 0;    animation: spin 14s linear infinite;  border-style: dashed; }
+    .r2 { inset: -12px; animation: spin 26s linear infinite reverse; border-color: rgba(124, 108, 255, 0.22); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* eyes and mouth */
+    .face {
+      position: relative;
+      width: 96px;
+      height: 66px;
+      z-index: 2;
+    }
+
+    .eye {
+      position: absolute;
+      top: 8px;
+      width: 16px;
+      height: 20px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #b7aeff, #7c6cff);
+      box-shadow: 0 0 12px rgba(124, 108, 255, 0.8);
+      animation: blink 4.6s infinite;
+    }
+
+    .eye.left  { left: 8px; }
+    .eye.right { right: 8px; }
+
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95%           { transform: scaleY(0.12); }
+    }
+
+    .mouth {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: calc(6px + var(--mouth) * 26px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #9d92ff, #5a4bd8);
+      box-shadow: 0 0 14px rgba(124, 108, 255, 0.7);
+      transition: height 0.06s linear;
+    }
+
+    /* face states */
+    .face-wrap.thinking .ring  { animation-duration: 3s, 5s; }
+    .face-wrap.thinking .eye   { animation: look 1.6s ease-in-out infinite; }
+
+    @keyframes look {
+      0%, 100% { transform: translateX(0); }
+      25%      { transform: translateX(-4px); }
+      75%      { transform: translateX(4px); }
+    }
+
+    .face-wrap.listening .orb {
+      box-shadow:
+        0 0 58px rgba(229, 72, 77, 0.35),
+        inset 0 0 30px rgba(229, 72, 77, 0.18);
+      border-color: rgba(229, 72, 77, 0.5);
+    }
+
+    .face-wrap.listening .ring { border-color: rgba(229, 72, 77, 0.5); }
+
+    .face-wrap.speaking .orb {
+      box-shadow:
+        0 0 64px rgba(124, 108, 255, 0.55),
+        inset 0 0 30px rgba(124, 108, 255, 0.3);
+    }
+
+    /* tap-to-speak hint when the browser blocks autoplay */
+    #tap-hint {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text);
+      font-size: 0.85rem;
+      background: rgba(15, 17, 23, 0.6);
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 3;
+      padding: 20px;
+    }
+
+    .face-wrap.tap #tap-hint { display: flex; }
+    .face-wrap.tap           { cursor: pointer; }
+
+    .face-state {
+      color: var(--muted);
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 10px;
+      min-height: 1.2em;
+    }
+
+    /* ============ MESSAGES ============ */
+    .messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px max(20px, env(safe-area-inset-left)) 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
     .bubble {
       max-width: 82%;
       padding: 10px 14px;
@@ -85,13 +295,16 @@
     .bot   { background: var(--bot-bubble);   align-self: flex-start; border-bottom-left-radius: 4px; }
     .user  { background: var(--user-bubble);  align-self: flex-end;   border-bottom-right-radius: 4px; color: #fff; }
 
-    /* input row at the bottom */
+    /* ============ INPUT ROW ============ */
     .input-row {
       display: flex;
       gap: 10px;
-      padding: 14px 16px 16px;
-      border-top: 1px solid #262a38;
+      padding: 12px max(16px, env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid #222634;
       align-items: center;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
     }
 
     #chat-input {
@@ -108,7 +321,6 @@
 
     #chat-input:focus { border-color: var(--accent); }
 
-    /* small round buttons (mic and speaker) */
     .icon-btn {
       background: #1f2331;
       border: 1px solid #323748;
@@ -122,7 +334,6 @@
 
     .icon-btn:hover { border-color: var(--accent); }
 
-    /* mic button while it is listening to you */
     .icon-btn.listening {
       background: #e5484d;
       border-color: #e5484d;
@@ -151,33 +362,53 @@
 </head>
 <body>
 
-  <!-- the chat card: everything the visitor sees -->
-  <main class="chat-card">
+  <!-- ============ LOCK SCREEN: shown first, hides the app ============ -->
+  <div id="lock">
+    <div class="lock-card">
+      <div class="lock-orb"></div>
+      <h1>JARVIS</h1>
+      <p>Private assistant. Enter the passcode.</p>
+      <input id="lock-input" type="password" inputmode="text" autocomplete="off"
+             placeholder="passcode" aria-label="Passcode" />
+      <button id="unlock-btn" type="button">Unlock</button>
+      <p id="lock-error"></p>
+    </div>
+  </div>
+
+  <!-- ============ THE APP: fills the whole screen ============ -->
+  <div id="app" hidden>
     <header>
-      <div>
-        <h1>JARVIS</h1>
-        <!-- change this line to your own welcome message -->
-        <p>Sadiki's AI chatbot. Tap the mic to talk, or just type.</p>
+      <h1>JARVIS</h1>
+      <div class="head-right">
+        <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
+        <button id="lock-btn" class="icon-btn" type="button" title="Lock again">🔒</button>
       </div>
-      <!-- speaker button: turns JARVIS's voice on or off -->
-      <button id="voice-btn" class="icon-btn" type="button" title="Voice on or off">🔊</button>
     </header>
 
-    <!-- messages appear here -->
+    <!-- the face: pulses while idle, reacts while thinking, mouth moves with his voice -->
+    <div class="stage">
+      <div class="face-wrap" id="face">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="orb"></div>
+        <div class="face">
+          <div class="eye left"></div>
+          <div class="eye right"></div>
+          <div class="mouth"></div>
+        </div>
+        <div id="tap-hint">Tap to let JARVIS speak</div>
+      </div>
+      <div class="face-state" id="face-state"></div>
+    </div>
+
     <section class="messages" id="messages"></section>
 
-    <!-- where you type, talk, and send -->
     <form class="input-row" id="chat-form">
       <button id="mic-btn" class="icon-btn" type="button" title="Talk to JARVIS">🎤</button>
-      <input
-        id="chat-input"
-        type="text"
-        placeholder="Type a message..."
-        autocomplete="off"
-      />
+      <input id="chat-input" type="text" placeholder="Type or tap the mic..." autocomplete="off" />
       <button id="send-btn" type="submit">Send</button>
     </form>
-  </main>
+  </div>
 
   <script>
     // grab the parts of the page we work with
@@ -186,55 +417,198 @@
     const inputEl    = document.getElementById("chat-input");
     const micBtn     = document.getElementById("mic-btn");
     const voiceBtn   = document.getElementById("voice-btn");
+    const lockBtn    = document.getElementById("lock-btn");
+    const lockEl     = document.getElementById("lock");
+    const lockInput  = document.getElementById("lock-input");
+    const unlockBtn  = document.getElementById("unlock-btn");
+    const lockError  = document.getElementById("lock-error");
+    const appEl      = document.getElementById("app");
+    const faceEl     = document.getElementById("face");
+    const faceState  = document.getElementById("face-state");
+    const tapHintEl  = document.getElementById("tap-hint");
 
-    // keeps every message so JARVIS can remember the conversation later
-    const history = [];
+    const WORKER_URL = "https://nova.sadikibaraka14.workers.dev";
 
-    // adds one bubble to the chat. who = "user" or "bot"
-    function addBubble(text, who) {
-      const bubble = document.createElement("div");
-      bubble.className = "bubble " + who;
-      bubble.textContent = text;
-      messagesEl.appendChild(bubble);
-      messagesEl.scrollTop = messagesEl.scrollHeight; // scroll to newest
-      history.push({ who: who, text: text });         // remember it
+    // the passcode lives ONLY in the worker as a secret. it is never
+    // written in this file. after unlocking we keep it in this tab's
+    // session memory and send it with every message.
+    let jarvisKey = "";
+    try { jarvisKey = sessionStorage.getItem("jarvisKey") || ""; } catch (e) {}
+
+    // ============ LOCK SCREEN ============
+    function setLockError(text) { lockError.textContent = text || ""; }
+
+    async function tryUnlock() {
+      const code = lockInput.value.trim();
+      if (!code) { setLockError("Type the passcode first."); return; }
+      setLockError("");
+      unlockBtn.disabled = true;
+      try {
+        const r = await fetch(WORKER_URL + "/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ passcode: code })
+        });
+        const d = await r.json().catch(function () { return {}; });
+        if (d && d.ok) {
+          jarvisKey = code;
+          try { sessionStorage.setItem("jarvisKey", code); } catch (e) {}
+          showApp();
+        } else if (d && d.setup === false) {
+          setLockError("Lock is not set up yet. The owner adds the passcode secret in the Cloudflare dashboard, then this unlocks.");
+        } else {
+          setLockError((d && d.error) || "Wrong passcode.");
+        }
+      } catch (e) {
+        setLockError("Can't reach the server right now. Try again.");
+      }
+      unlockBtn.disabled = false;
     }
 
-    // ============ VOICE 1: JARVIS SPEAKS HIS REPLIES ============
-    // uses the browser's built-in text-to-speech. Free, no API needed.
-    // JARVIS should sound male, ideally British like in Iron Man.
-    let voiceOn = true;    // tap the speaker button to switch this
-    let jarvisVoice = null; // the voice the browser picked for him
+    unlockBtn.addEventListener("click", tryUnlock);
+    lockInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); tryUnlock(); }
+    });
 
-    // robot-y and novelty voices some browsers ship; never use these
+    function showApp() {
+      lockEl.hidden = true;
+      appEl.hidden = false;
+      resumeAudio(); // the unlock tap counts as the visitor's first gesture
+      // hands-free: try to start listening right away
+      if (recognition) {
+        setTimeout(function () {
+          try { recognition.start(); } catch (e) { /* already running */ }
+        }, 250);
+      }
+    }
+
+    function showLock(message) {
+      appEl.hidden = true;
+      lockEl.hidden = false;
+      lockInput.value = "";
+      jarvisKey = "";
+      try { sessionStorage.removeItem("jarvisKey"); } catch (e) {}
+      setLockError(message || "");
+      stopFace("idle");
+    }
+
+    lockBtn.addEventListener("click", function () { showLock("Locked. Enter the passcode to return."); });
+
+    // ============ THE FACE ============
+    // states: idle (slow glow), listening (red glow), thinking (rings spin,
+    // eyes look around), speaking (mouth moves with the voice)
+    function setFace(state, label) {
+      faceEl.className = "face-wrap " + state;
+      faceState.textContent = label || "";
+    }
+
+    function stopFace(defaultState) {
+      speakingAudio = false;
+      speakingSynth = false;
+      setFace(defaultState || "idle");
+    }
+
+    // mouth: driven by the loudness of the real voice recording when we
+    // can measure it, or a natural wiggle when we can't
+    let speakingAudio = false;
+    let speakingSynth = false;
+    let mouthLevel = 0;
+    let audioCtx = null;
+    let analyser = null;
+    let timeBuf = null;
+
+    function resumeAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+    }
+
+    function hookAnalyser(el) {
+      try {
+        resumeAudio();
+        if (!analyser) {
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          timeBuf = new Uint8Array(analyser.fftSize);
+        }
+        const src = audioCtx.createMediaElementSource(el);
+        src.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } catch (e) { analyser = null; }
+    }
+
+    function driveMouth() {
+      let target = 0;
+      if (speakingAudio && analyser) {
+        analyser.getByteTimeDomainData(timeBuf);
+        let sum = 0;
+        for (let i = 0; i < timeBuf.length; i++) {
+          const v = (timeBuf[i] - 128) / 128;
+          sum += v * v;
+        }
+        target = Math.min(1, Math.sqrt(sum / timeBuf.length) * 5);
+      } else if (speakingAudio) {
+        target = 0.4 + 0.4 * Math.abs(Math.sin(Date.now() / 110));
+      } else if (speakingSynth) {
+        target = 0.35 + 0.4 * Math.abs(Math.sin(Date.now() / 95));
+      }
+      mouthLevel += (target - mouthLevel) * 0.3;
+      document.documentElement.style.setProperty("--mouth", mouthLevel.toFixed(3));
+      requestAnimationFrame(driveMouth);
+    }
+    driveMouth();
+
+    // tap-to-speak: some browsers block sound until the visitor taps once
+    let pendingSpeak = null;
+    tapHintEl.addEventListener("click", function () {
+      faceEl.classList.remove("tap");
+      resumeAudio();
+      if (currentAudio && currentAudio.readyState >= 2) {
+        speakingAudio = true;
+        setFace("speaking", "speaking");
+        const p = currentAudio.play();
+        if (p && p.catch) p.catch(function () { speak(pendingSpeak || ""); });
+      } else if (pendingSpeak) {
+        speak(pendingSpeak);
+      }
+      pendingSpeak = null;
+    });
+
+    // ============ JARVIS SPEAKS: natural American voice ============
+    // The brain sends back a real human-sounding recording from the worker
+    // (that is the main voice). If it is missing, the browser voice talks,
+    // and it is always an American English voice, never British.
+    let voiceOn = true;
+    let jarvisVoice = null;
+    let currentAudio = null;
+
     const VOICE_AVOID = ["bells", "organ", "bad news", "good news", "whispurr",
       "zarvox", "albert", "trinoids", "boing", "bubbles", "cellos", "jester",
       "wobble", "bahh", "derby", "junior", "kathy", "ralph", "fred",
       "superstar", "eddy", "flo", "grandma", "grandpa", "reed", "rocko",
       "sandy", "shelley", "nurse", "shamrock"];
 
-    // name hints that usually mean a male voice
-    const MALE_HINTS = ["daniel", "george", "ryan", "arthur", "guy",
-                        "james", "brian", "alex", "david", "mark", "male",
-                        "aaron", "nathan", "tom", "oliver", "william", "jamie"];
+    const MALE_HINTS = ["daniel us", "george", "ryan", "guy", "james", "brian",
+      "alex", "david", "mark", "male", "aaron", "nathan", "tom", "oliver",
+      "william", "jamie", "john", "chris", "matt", "andrew"];
 
     function pickVoice() {
       const voices = window.speechSynthesis.getVoices();
       if (!voices.length) return;
 
-      // score every voice, keep the best one
       const score = function (v) {
         const n = v.name.toLowerCase();
+        const lang = (v.lang || "").toLowerCase().replace("_", "-");
         if (VOICE_AVOID.some(function (h) { return n.indexOf(h) !== -1; })) return -100;
+        if (lang.indexOf("en-gb") === 0) return -100; // never British
+        if (lang.indexOf("en") !== 0) return -50;
         let s = 0;
+        if (lang.indexOf("en-us") === 0) s += 3;      // American first
         if (MALE_HINTS.some(function (h) { return n.indexOf(h) !== -1; })) s += 3;
         if (n.indexOf("natural") !== -1 || n.indexOf("premium") !== -1 ||
             n.indexOf("enhanced") !== -1 || n.indexOf("neural") !== -1 ||
             n.indexOf("siri") !== -1) s += 2;
-        const lang = v.lang.toLowerCase();
-        if (lang.indexOf("en-gb") === 0) s += 1;      // british, like jarvis
-        else if (lang.indexOf("en-us") === 0) s += 1;
-        else if (lang.indexOf("en") !== 0) s -= 50;
         if (v.default) s += 0.5;
         return s;
       };
@@ -249,16 +623,16 @@
         jarvisVoice = best;
       } else {
         jarvisVoice = voices.find(function (v) {
-          return v.lang.toLowerCase().indexOf("en") === 0;
+          return (v.lang || "").toLowerCase().replace("_", "-").indexOf("en-us") === 0;
+        }) || voices.find(function (v) {
+          return (v.lang || "").toLowerCase().indexOf("en") === 0;
         }) || voices[0];
       }
     }
 
-    // voices load a moment after the page opens, so try now and again later
     pickVoice();
     window.speechSynthesis.onvoiceschanged = pickVoice;
 
-    // symbols the speaker should never read out loud
     function cleanForSpeech(text) {
       return String(text)
         .replace(/[*_#`>|]/g, " ")
@@ -270,51 +644,88 @@
     }
 
     function speak(text) {
-      if (!voiceOn || !("speechSynthesis" in window)) return;
-      speechSynthesis.cancel(); // stop any reply still playing
+      if (!voiceOn || !text || !("speechSynthesis" in window)) { stopFace("idle"); return; }
+      speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(cleanForSpeech(text));
       if (jarvisVoice) utterance.voice = jarvisVoice;
-      utterance.rate = 0.95;  // a touch slower reads more natural
-      utterance.pitch = 0.9;  // a touch lower sounds more like jarvis
+      utterance.rate = 0.98;  // relaxed, like a person talking
+      utterance.pitch = 0.95; // close to natural, not deep-robo
+      utterance.onstart = function () { speakingSynth = true; setFace("speaking", "speaking"); };
+      utterance.onend = function () { speakingSynth = false; onSpeechDone(); };
+      utterance.onerror = function () { speakingSynth = false; onSpeechDone(); };
+      speakingSynth = true;
+      setFace("speaking", "speaking");
       speechSynthesis.speak(utterance);
     }
 
-    // the brain sends back a real human-sounding voice recording when it can.
-    // this plays it; if anything goes wrong, falls back to the robot voice.
-    let currentAudio = null;
-    function playAudio(b64, fallbackText) {
-      if (!voiceOn) return;
+    // autoplay rules: if the browser blocks the sound, show a one-tap hint
+    function audioBlocked(fallbackText) {
+      speakingAudio = false;
+      pendingSpeak = fallbackText;
+      setFace("tap", "waiting for a tap");
+    }
+
+    function playAudio(audioData, fallbackText) {
+      if (!voiceOn) { stopFace("idle"); return; }
       try {
         speechSynthesis.cancel();
+        speakingSynth = false;
         if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        currentAudio = new Audio(URL.createObjectURL(new Blob([bytes], { type: "audio/wav" })));
-        currentAudio.play().catch(function () { speak(fallbackText); });
+        let src;
+        if (String(audioData).indexOf("data:") === 0) {
+          src = audioData; // the brain sends a ready-to-play recording
+        } else {
+          const bin = atob(audioData);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          src = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+        }
+        currentAudio = new Audio(src);
+        hookAnalyser(currentAudio);
+        currentAudio.onended = function () { speakingAudio = false; onSpeechDone(); };
+        currentAudio.onerror = function () { speakingAudio = false; };
+        speakingAudio = true;
+        setFace("speaking", "speaking");
+        const p = currentAudio.play();
+        if (p && p.catch) p.catch(function () { audioBlocked(fallbackText); });
       } catch (e) {
         speak(fallbackText);
+      }
+    }
+
+    function onSpeechDone() {
+      if (speakingAudio || speakingSynth) return;
+      if (faceEl.classList.contains("speaking")) setFace("idle", "");
+      // hands-free: once JARVIS finishes a voice turn, listen again
+      if (voiceMode && recognition && !thinking) {
+        setTimeout(function () {
+          if (!thinking && !speakingAudio && !speakingSynth) {
+            try { recognition.start(); } catch (e) { /* already running */ }
+          }
+        }, 700);
       }
     }
 
     voiceBtn.addEventListener("click", function () {
       voiceOn = !voiceOn;
       voiceBtn.textContent = voiceOn ? "🔊" : "🔇";
-      if (!voiceOn) speechSynthesis.cancel();
+      if (!voiceOn) { speechSynthesis.cancel(); stopFace("idle"); }
     });
 
-    // ============ VOICE 2: YOU TALK WITH THE MIC ============
-    // uses the browser's built-in speech recognition. Free, no API needed.
-    // The first tap asks the visitor for mic permission. Chrome works best.
+    // resume audio the first time the visitor taps anywhere
+    document.addEventListener("click", resumeAudio, { once: true });
+
+    // ============ YOU TALK WITH THE MIC (hands-free) ============
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+    let voiceMode = false;   // becomes true the first time the mic is used
+    let restartTimer = null;
 
     if (SpeechRec) {
       recognition = new SpeechRec();
       recognition.lang = "en-US";
-      recognition.interimResults = true; // show words as you say them
+      recognition.interimResults = true;
 
-      // puts the words you say into the input box as you talk
       recognition.onresult = function (event) {
         let said = "";
         for (let i = 0; i < event.results.length; i++) {
@@ -323,11 +734,18 @@
         inputEl.value = said;
       };
 
-      // when you stop talking, send what you said
       recognition.onend = function () {
         micBtn.classList.remove("listening");
+        if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
         const said = inputEl.value.trim();
-        if (said) formEl.requestSubmit();
+        if (said && !thinking) {
+          formEl.requestSubmit();
+        } else if (voiceMode && !thinking && !speakingAudio && !speakingSynth) {
+          // heard nothing: keep the hands-free loop going
+          restartTimer = setTimeout(function () {
+            try { recognition.start(); } catch (e) { /* already running */ }
+          }, 900);
+        }
       };
 
       recognition.onerror = function () {
@@ -335,61 +753,78 @@
       };
     }
 
-    micBtn.addEventListener("click", function () {
-      if (!recognition) {
-        alert("Voice input needs a newer browser, try Chrome.");
-        return;
-      }
-      if (micBtn.classList.contains("listening")) {
-        recognition.stop(); // tap again to stop talking
-        return;
-      }
-      speechSynthesis.cancel(); // JARVIS stops talking so he can hear you
+    function startListening() {
+      if (!recognition) { alert("Voice input needs a newer browser, try Chrome."); return; }
+      speechSynthesis.cancel();
+      speakingSynth = false;
+      if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
+      speakingAudio = false;
+      voiceMode = true;
       micBtn.classList.add("listening");
+      setFace("listening", "listening");
       try { recognition.start(); } catch (e) { /* already running */ }
+    }
+
+    micBtn.addEventListener("click", function () {
+      if (micBtn.classList.contains("listening")) {
+        recognition.stop();
+        setFace("idle", "");
+        return;
+      }
+      startListening();
     });
 
     // runs when you press Send or hit Enter
     formEl.addEventListener("submit", function (event) {
-      event.preventDefault(); // stop the page from reloading
-
+      event.preventDefault();
       const text = inputEl.value.trim();
-      if (!text) return; // ignore empty messages
-
+      if (!text) return;
       addBubble(text, "user");
       inputEl.value = "";
       getBotReply(text);
     });
 
-    // ============================================================
-    // JARVIS's BRAIN
-    //
-    // JARVIS's brain. Primary: his own Cloudflare worker "nova", which
-    // talks to Google's Gemini using a key stored secretly in the
-    // worker (never in this file). If the worker is ever down, he
-    // quietly falls back to the free pollinations.ai brain so he
-    // always answers something.
-    // ============================================================
-    const BRAIN_URL = "https://nova.sadikibaraka14.workers.dev/chat";
+    // ============ JARVIS'S BRAIN ============
+    // Primary: his own Cloudflare worker "nova" (Gemini + real voice),
+    // unlocked with the passcode held as a secret in the worker.
+    // If the worker is unreachable (not locked, unreachable), he quietly
+    // falls back to the free pollinations.ai brain so he always answers.
+    const BRAIN_URL = WORKER_URL + "/chat";
     const FALLBACK_URL = "https://text.pollinations.ai/openai";
     const SYSTEM_PROMPT =
-      "You are JARVIS, a warm, witty British AI assistant on Sadiki's personal website. " +
+      "You are JARVIS, a warm, witty AI assistant on Sadiki's personal website. " +
       "Keep every reply to 1-2 short sentences. Stay helpful and a little playful.";
-    let thinking = false; // stop double-sends while JARVIS is answering
+    let thinking = false;
+
+    function addBubble(text, who) {
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + who;
+      bubble.textContent = text;
+      messagesEl.appendChild(bubble);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      history.push({ who: who, text: text });
+    }
+
+    const history = [];
+
+    function chatHeaders() {
+      const h = { "Content-Type": "application/json" };
+      if (jarvisKey) h["x-jarvis-key"] = jarvisKey;
+      return h;
+    }
 
     function getBotReply(userMessage, retries) {
       if (thinking) return;
       thinking = true;
       retries = retries || 0;
+      setFace("thinking", "thinking");
 
-      // "typing" dots while JARVIS thinks
       const typingEl = document.createElement("div");
       typingEl.className = "bubble bot typing";
       typingEl.textContent = "…";
       messagesEl.appendChild(typingEl);
       messagesEl.scrollTop = messagesEl.scrollHeight;
 
-      // the last few messages, so JARVIS keeps the conversation
       const recent = history.slice(-10).map(function (m) {
         return { role: m.who === "user" ? "user" : "assistant", content: m.text };
       });
@@ -403,24 +838,33 @@
         );
       }
 
-      // primary brain: the nova worker (Gemini behind it)
       fetch(BRAIN_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: chatHeaders(),
         body: JSON.stringify(payload)
       })
         .then(function (r) {
+          if (r.status === 401) { showLock("Locked. Enter the passcode."); throw { stop: true }; }
+          if (r.status === 503) {
+            typingEl.remove();
+            thinking = false;
+            stopFace("idle");
+            addBubble("My lock is not set up yet. The passcode secret still needs to be added on the server side.", "bot");
+            throw { stop: true };
+          }
           if (!r.ok) throw new Error("worker down");
           return r.json();
         })
         .then(function (data) {
           typingEl.remove();
+          thinking = false;
           const reply = readReply(data);
           addBubble(reply, "bot");
-          if (data && data.audio) { playAudio(data.audio, reply); } else { speak(reply); } // JARVIS reads his reply out loud
+          if (data && data.audio) { playAudio(data.audio, reply); } else { speak(reply); }
         })
-        .catch(function () {
-          // worker unavailable: fall back to the free brain
+        .catch(function (err) {
+          if (err && err.stop) return;
+          // worker unreachable: fall back to the free brain
           // (free tier: one reply every 45s)
           return fetch(FALLBACK_URL, {
             method: "POST",
@@ -434,22 +878,24 @@
             })
             .then(function (data) {
               typingEl.remove();
+              thinking = false;
               const reply = readReply(data);
               addBubble(reply, "bot");
               speak(reply);
             })
-            .catch(function (err) {
-              if (err && err.busy && retries < 2) {
-                // free brains answer one question at a time: wait, then try again
+            .catch(function (err2) {
+              if (err2 && err2.busy && retries < 2) {
                 setTimeout(function () {
                   typingEl.remove();
                   thinking = false;
+                  stopFace("idle");
                   getBotReply(userMessage, retries + 1);
                 }, 46000);
                 return;
               }
               typingEl.remove();
-              const reply = err && err.busy
+              thinking = false;
+              const reply = err2 && err2.busy
                 ? "One moment, I'm still catching my breath. Try me again in a few seconds."
                 : "My connection hiccuped. Try again in a moment.";
               addBubble(reply, "bot");
@@ -459,9 +905,12 @@
         .finally(function () { thinking = false; });
     }
 
-    // greeting when the page opens.
-    // not spoken out loud: browsers only allow sound after the first tap
-    addBubble("Hi, I'm Jarvis! Ask me anything, more coming soon.", "bot");
+    // first greeting once the app is visible
+    function greet() {
+      if (!history.length) addBubble("Hi, I'm Jarvis! Talk to me with the mic, or just type.", "bot");
+    }
+    const origShowApp = showApp;
+    showApp = function () { origShowApp(); greet(); };
   </script>
 </body>
 </html>
